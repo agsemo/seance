@@ -281,7 +281,7 @@ npm run dev        # run the relay from source and restart on change
 ## Credits
 
 The idea of a review that runs before the first push came out of a discussion with Ilia Rogov
-(ilyar). Mark Ungeitis built Séance with Kiro.
+(ilyar). Marks Ungeitis built Séance with Kiro.
 
 ## Licence
 
