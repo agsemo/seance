@@ -1,6 +1,6 @@
-# Séance
+# Séance: a push gate for Kiro
 
-An approval should not outlive the code it approved, and Kiro will not push without one that covers the exact code.
+Séance: a push gate for Kiro. An approval should not outlive the code it approved, and Kiro will not push without one that covers the exact code.
 
 Live page: https://seance-relay.onrender.com
 Demo video: https://youtu.be/3S-XMQhMpnE
@@ -44,6 +44,8 @@ Next: start the relay (npm start in this repository), open the author clone in K
 the seance-author agent, and open the reviewer clone in the reviewer's agent with
 demo/reviewer.mcp.json.
 ```
+
+With the default relay you can skip the step that starts the relay.
 
 ### Author terminal
 
@@ -211,7 +213,7 @@ Build first (`npm run build`), because Kiro starts the built files.
 
 - **MCP server.** `.kiro/settings/mcp.json` registers `seance-mcp`, started as `node dist/mcp.js`. The path is relative, so open Kiro with the author clone as the workspace. Author tools: `preview`, `share`, `check`, `status`. To use a relay on your machine, add `"env": { "SEANCE_RELAY": "http://localhost:8787" }` to the server entry.
 - **Do not auto-approve `share`.** It is the one tool that sends the change off the machine. Its description tells the agent to show the preview and wait for an explicit yes. Keep it out of `autoApprove` and do not trust it, so Kiro asks you as well. `preview` returns the files, line counts and hash, not the diff. Run `seance preview` in a terminal to read the diff itself.
-- **Agent.** `.kiro/agents/seance-author.md` is the `seance-author` agent: preview, show the author the hash and summary, wait for a yes, share, report the link and pairing code, and never push when the gate refuses. Start it with `kiro-cli chat --v3 --agent seance-author` in the author clone. `kiro-cli agent list` does not list it, but the command above loads it.
+- **Agent.** `.kiro/agents/seance-author.md` is the `seance-author` agent: preview, show the author the hash and summary, wait for a yes, share, report the link and pairing code, and never push when the gate refuses. Start it with `kiro-cli chat --v3 --agent seance-author` in the author clone. In Kiro CLI 3.8.2, `kiro-cli agent list` does not list it and `kiro-cli agent validate` reads it as JSON (`docs/kiro-runs/09-kit.report.md`). The first full session with two agents was started with the command above, and the agent's rules applied (`docs/kiro-runs/12-polish.prompt.md`). The share-boundary steering file loads in every session either way (`inclusion: always`).
 - **Hook.** `.kiro/hooks/push-gate.json` runs `.kiro/hooks/push-gate.sh` before every `execute_bash` call. The script reads the event on standard input and lets the call through unless the command is a `git push`. For a push it runs `node dist/cli.js check`. If that exits 0, the script prints the gate's one-line result, such as `Push allowed. Approval covers d9df648c.`, on standard error and lets the push through. If it exits non-zero, the script exits 2, Kiro denies the call, and the gate's message goes to the agent. An unreadable event, a missing `node` or a missing `dist/cli.js` also denies the call. The script reads the command as words, so it does not see a push hidden behind a git alias or a script.
 - **Git hook.** `seance install-hook` writes `.git/hooks/pre-push`, which runs `seance check`. It refuses to replace an existing `pre-push` unless you pass `--force`.
 
@@ -221,7 +223,7 @@ Build first (`npm run build`), because Kiro starts the built files.
 
 ## How it works
 
-**The hash.** The change hash is the lowercase hex SHA-256 of the 40-character base commit id, one newline byte, and the exact bytes printed by one pinned `git diff <base>..HEAD` command, with no trimming or line-ending conversion. The git command fixes every option that can change its output and ignores user and system git config. One changed byte, or a different base, gives a different hash. `web/hash.js` is the only implementation. The CLI, the relay, the reviewer's server and the browser all import that file.
+**The hash.** The change hash is the lowercase hex SHA-256 of the 40-character base commit id, one newline byte, and the exact bytes printed by one pinned `git diff <base>..HEAD` command, with no trimming or line-ending conversion. The git command fixes the options and config that change its output, except a repository's own diff drivers, and ignores user and system git config. One changed byte, or a different base, gives a different hash. `web/hash.js` is the only implementation. The CLI, the relay, the reviewer's server and the browser all import that file.
 
 **Four checkpoints.** The hash is computed at the author's preview, by the relay when it receives a version (it refuses a mismatch), by the reviewer's machine on the bytes it downloaded (before applying and approving), and at the gate. The reviewer never recomputes from its own tree.
 
@@ -240,15 +242,20 @@ Only gate checks that the session recorded after the newest approval count, in t
 
 **What the relay keeps.** Sessions live in memory only: the diff of each version, the requirement text, run records, approvals, gate checks and the timeline. A session is deleted 72 hours after its last accepted write, and a restart deletes all sessions. Reads do not extend the life of a session. A session is reachable only at its link, which holds 128 random bits (anyone with the link can read it). The session page and the session view never show a token or a pairing code. The relay never runs, imports or writes shared code to disk, makes no model calls, and logs only method, route, status and time. There are no accounts, analytics or third-party scripts and fonts.
 
-**Limits the relay enforces.** Request body 256 KiB. Diff 100 KiB. Requirement 2,000 characters. Command 1,000 characters. Run output 4,000 characters. 20 versions per session. 200 records per session (runs, approvals and gate checks together). 500 timeline rows. 500 live sessions. 64 MiB of stored diffs in all (`SEANCE_MAX_STORED_BYTES`); past that, new sessions and versions are refused until older sessions expire. A pairing code works once, for 30 minutes. After 10 wrong attempts from one address within a minute, further attempts from it are refused. The address is the one the relay sees, so clients behind one shared proxy share that limit. Binary changes and diffs that are not valid UTF-8 are refused by `seance preview` in v1.
+**Limits the relay enforces.** Request body 256 KiB. Diff 100 KiB. Requirement 2,000 characters. Command 1,000 characters. Run output 4,000 characters. 20 versions per session. 200 records per session (runs, approvals and gate checks together). After 200 records the gate refuses every check, even for approved code; open a new session. 500 timeline rows. 500 live sessions. 64 MiB of stored diffs in all (`SEANCE_MAX_STORED_BYTES`); past that, new sessions and versions are refused until older sessions expire. A pairing code works once, for 30 minutes. After 10 wrong attempts from one address within a minute, further attempts from it are refused. The address is the one the relay sees, so clients behind one shared proxy share that limit. Binary changes and diffs that are not valid UTF-8 are refused by `seance preview` in v1.
 
 ## Limits
 
 - The gate stops accidents and agent edits, not a determined author. `git push --no-verify` skips the git hook, and deleting `.seance/session.json` turns the gate off. Without a session file, `seance check` passes.
 - The relay cannot prove that the reviewer's machine ran the command. The page says "reported by the reviewer's machine". The run record holds the command, the exit code and the output tail, so the author can run it again.
-- The pairing code proves "whoever the author gave it to", not who the reviewer is.
+- The pairing code proves "whoever the author gave it to", not who the reviewer is. The author's agent sees the code too, so nothing stops it from joining and approving its own change.
 - A leaked link leaks the diff. Anyone with the link can read the session.
-- The recorded session on the live page was made by one developer with two clones and two different agents on one machine. The defect in its version 1 was planted on purpose, so the reviewer had something to find. Everything after that is what the two agents did.
+- The gate checks the checked-out `HEAD`. Pushing another ref (`git push origin other:main`) is not checked.
+- The Kiro hook does not see a push hidden behind quoting tricks or line continuations, and a push from another directory is checked against this clone. Run `seance install-hook` as well, so the git `pre-push` hook also runs on every `git push` from this clone.
+- `seance run` runs in the reviewer's current tree. It does not check that the tree is still the applied `seance/<hash>` commit.
+- The reviewer runs the author's code on their own machine, with their environment. Run it in a sandbox. The output tail is readable by anyone with the link, so do not print secrets.
+- `seance join` does not check that `.seance/` is ignored. The reviewer's clone must ignore `.seance/`, because the session file holds the reviewer token.
+- The recorded session on the live page was made by one developer with two clones and two different agents on one machine. The defect in its version 1 was planted on purpose, so the reviewer had something to find. Everything after that is what the two agents did. Version 1 passed `node --test test/pairing.property.test.ts`, the property test for pairing codes. The reviewer's own command, with inputs such as `"a-b-c"` that hold more than one dash, made it fail. The recording ends Approved: after the refused check (`b6dedfd3`), the next check named `2cc08a8e`, the approved version 2, so it was allowed.
 
 No code from earlier projects is in this repository.
 
@@ -264,7 +271,7 @@ The project was built from a spec and steering files, in numbered runs. Each run
 - `test/*.property.test.ts`: property tests for the hash, coverage, status, reducer and pairing code
 - `docs/kiro-runs/`: every prompt and report
 
-[KIRO.md](KIRO.md) walks through the runs: how five agents built from one design at the same time, what the property tests caught, and what was done by hand.
+[KIRO.md](KIRO.md) walks through the runs: how five Kiro sessions in one workspace built from one design at the same time, each writing only its own files, what the property tests caught, and what was done by hand.
 
 ## Development
 
