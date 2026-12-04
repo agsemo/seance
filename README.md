@@ -240,7 +240,7 @@ Only gate checks that the session recorded after the newest approval count, in t
 
 **What the relay keeps.** Sessions live in memory only: the diff of each version, the requirement text, run records, approvals, gate checks and the timeline. A session is deleted 72 hours after its last accepted write, and a restart deletes all sessions. Reads do not extend the life of a session. A session is reachable only at its link, which holds 128 random bits (anyone with the link can read it). The session page and the session view never show a token or a pairing code. The relay never runs, imports or writes shared code to disk, makes no model calls, and logs only method, route, status and time. There are no accounts, analytics or third-party scripts and fonts.
 
-**Limits the relay enforces.** Request body 256 KiB. Diff 100 KiB. Requirement 2,000 characters. Command 1,000 characters. Run output 4,000 characters. 20 versions per session. 200 records per session (runs, approvals and gate checks together). 500 timeline rows. 500 live sessions. A pairing code works once, for 30 minutes. After 10 wrong attempts from one address within a minute, further attempts from it are refused. Binary changes and diffs that are not valid UTF-8 are refused by `seance preview` in v1.
+**Limits the relay enforces.** Request body 256 KiB. Diff 100 KiB. Requirement 2,000 characters. Command 1,000 characters. Run output 4,000 characters. 20 versions per session. 200 records per session (runs, approvals and gate checks together). 500 timeline rows. 500 live sessions. 64 MiB of stored diffs in all (`SEANCE_MAX_STORED_BYTES`); past that, new sessions and versions are refused until older sessions expire. A pairing code works once, for 30 minutes. After 10 wrong attempts from one address within a minute, further attempts from it are refused. The address is the one the relay sees, so clients behind one shared proxy share that limit. Binary changes and diffs that are not valid UTF-8 are refused by `seance preview` in v1.
 
 ## Limits
 
@@ -248,13 +248,13 @@ Only gate checks that the session recorded after the newest approval count, in t
 - The relay cannot prove that the reviewer's machine ran the command. The page says "reported by the reviewer's machine". The run record holds the command, the exit code and the output tail, so the author can run it again.
 - The pairing code proves "whoever the author gave it to", not who the reviewer is.
 - A leaked link leaks the diff. Anyone with the link can read the session.
-- The recorded session on the live page was made by one developer with two clones and two different agents on one machine.
+- The recorded session on the live page was made by one developer with two clones and two different agents on one machine. The defect in its version 1 was planted on purpose, so the reviewer had something to find. Everything after that is what the two agents did.
 
 No code from earlier projects is in this repository.
 
 ## How this was built with Kiro
 
-The project was built from a spec and steering files, in numbered runs. Each run was one Kiro agent given one prompt, and its prompt and report are kept. The spec set the contracts between the parts (requirements, design, and a task list with the files each task owns). The steering files hold the product rules, the tech stack, the layout and the share boundary. The hook, the custom agent and the MCP registration in this repository are the same ones that guarded the work. The core rules have property tests with `fast-check`.
+The project was built from a spec and steering files, in numbered runs. Each run was one Kiro agent given one prompt, and its prompt and report are kept. The spec set the contracts between the parts (requirements, design, and a task list with the files each task owns). The steering files hold the product rules, the tech stack, the layout and the share boundary. The hook, the custom agent and the MCP registration in this repository are the ones the recorded session used. The core rules have property tests with `fast-check`.
 
 - `.kiro/specs/push-gate/`: `requirements.md`, `design.md`, `tasks.md`
 - `.kiro/steering/`: `product.md`, `tech.md`, `structure.md`, `share-boundary.md`
@@ -263,6 +263,8 @@ The project was built from a spec and steering files, in numbered runs. Each run
 - `.kiro/settings/mcp.json` and `demo/reviewer.mcp.json`
 - `test/*.property.test.ts`: property tests for the hash, coverage, status, reducer and pairing code
 - `docs/kiro-runs/`: every prompt and report
+
+[KIRO.md](KIRO.md) walks through the runs: how five agents built from one design at the same time, what the property tests caught, and what was done by hand.
 
 ## Development
 
