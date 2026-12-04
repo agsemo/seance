@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "push-gate",
+      "trigger": "PreToolUse",
+      "matcher": "execute_bash",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/push-gate.sh"
+      },
+      "timeout": 20
+    }
+  ]
+}

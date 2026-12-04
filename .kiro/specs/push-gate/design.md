@@ -705,7 +705,7 @@ Each Interpretation Note from `requirements.md` is confirmed or replaced here, p
 
 1. **Status precedence (R2.6–R2.9).** Confirmed. Status is evaluated in the order `void` → `approved` → `fails` → `waiting`, with `waiting` as the fallback. See the truth table.
 2. **Base resolution order (R3.3).** Confirmed: `--base <ref>`, then the Base in the Session_File, then `git merge-base HEAD main`, first present wins. The Session_File base comes before the merge base so `preview`, `share` and `check` compare the same range.
-3. **Relay address resolution (R3.2).** Confirmed: `--relay`, then `SEANCE_RELAY`, then the Session_File, then the Default_Relay_Address.
+3. **Relay address resolution (R3.2).** Confirmed: `--relay`, then `SEANCE_RELAY`, then the Session_File, then the Default_Relay_Address. The Default_Relay_Address is `https://seance-relay.onrender.com`, the deployed relay.
 4. **Join branch (R3.19).** Replaced the steering's "detached HEAD" wording: `join`/`fetch` create a new local branch `seance/<shortHash>` at the Base (via `git checkout -B`), then `git apply` the diff. The name is fixed as `seance/<shortHash>`.
 5. **Applied_Hash (R3.20).** Confirmed: the Reviewer's Session_File stores `appliedHash`; `run` and `approve` act on it.
 6. **MCP `approve` has no note (R4.5).** Confirmed: the CLI's `approve --note` has no MCP counterpart; the MCP `approve` tool takes no note. No MCP tool carries a free-text message to the other side or diff text.
