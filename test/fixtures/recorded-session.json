@@ -1,0 +1,94 @@
+{
+  "id": "we-EBU2-h0eNYArGNQgkuw",
+  "status": "void",
+  "statusSentence": "Void. The code changed after approval: approval covers 04dab597, the author is pushing b88d863d.",
+  "authorAgent": "Kiro",
+  "reviewerAgent": "Claude Code",
+  "shared": {
+    "fileCount": 1,
+    "addedLines": 1,
+    "removedLines": 1
+  },
+  "versions": [
+    {
+      "number": 1,
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "shortHash": "1a8b05cf",
+      "hash": "1a8b05cfe520fbc3c4d8861547211bbbe8cc5bcb71fccacf5bee203ace7cc02e",
+      "requirement": "Slugs never empty.",
+      "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..9f1c2a4d0b7e6f53a8c1d2e3f4a5b6c7d8e9f0a1 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,2 +1,2 @@\n-export const LIMIT = 0;\n+export const LIMIT = 1;\n export function slugify(title) {\n",
+      "createdAt": 1793448000000
+    },
+    {
+      "number": 2,
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "shortHash": "04dab597",
+      "hash": "04dab5975434b6f82dec3d1280ade1d0ec273f840072ab5e8b993ce38cc2d84d",
+      "requirement": "Slugs never empty.",
+      "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..9f1c2a4d0b7e6f53a8c1d2e3f4a5b6c7d8e9f0a1 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,2 +1,2 @@\n-export const LIMIT = 0;\n+export const LIMIT = 2;\n export function slugify(title) {\n",
+      "createdAt": 1793448450000
+    }
+  ],
+  "coveredVersion": {
+    "number": 2,
+    "shortHash": "04dab597"
+  },
+  "timeline": [
+    {
+      "kind": "version_shared",
+      "versionNumber": 1,
+      "shortHash": "1a8b05cf",
+      "at": 1793448000000,
+      "detail": "Version 1 shared by the author."
+    },
+    {
+      "kind": "reviewer_joined",
+      "versionNumber": 1,
+      "shortHash": "1a8b05cf",
+      "at": 1793448090000,
+      "detail": "The reviewer joined."
+    },
+    {
+      "kind": "run_failed",
+      "versionNumber": 1,
+      "shortHash": "1a8b05cf",
+      "at": 1793448150000,
+      "detail": "The command failed on version 1 with exit code 1.",
+      "command": "npm test",
+      "exitCode": 1,
+      "outputTail": "1 failing"
+    },
+    {
+      "kind": "version_shared",
+      "versionNumber": 2,
+      "shortHash": "04dab597",
+      "at": 1793448450000,
+      "detail": "Version 2 shared by the author."
+    },
+    {
+      "kind": "run_passed",
+      "versionNumber": 2,
+      "shortHash": "04dab597",
+      "at": 1793448510000,
+      "detail": "The command passed on version 2.",
+      "command": "npm test",
+      "exitCode": 0,
+      "outputTail": "ok"
+    },
+    {
+      "kind": "approved",
+      "versionNumber": 2,
+      "shortHash": "04dab597",
+      "at": 1793448540000,
+      "detail": "Version 2 approved by the reviewer."
+    },
+    {
+      "kind": "check_refused",
+      "versionNumber": null,
+      "shortHash": "b88d863d",
+      "at": 1793448780000,
+      "detail": "Push check refused: no approval covers this code."
+    }
+  ],
+  "version": "1.0.0"
+}

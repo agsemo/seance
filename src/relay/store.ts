@@ -1,0 +1,231 @@
+// The only module that holds or changes session state.
+import { normalisePairingCode } from "../core/pairing.ts";
+import { reduce } from "../core/reducer.ts";
+import type { Action, Event, Refusal, Session, SessionView } from "../core/types.ts";
+import { RECORDED_SESSION_ID } from "./config.ts";
+import { newPairingCode, newSessionId, newToken, secretsEqual } from "./ids.ts";
+
+export const SESSION_LIMIT = 500;
+export const VERSION_LIMIT = 20;
+/** Run records, approvals and gate checks together. */
+export const RECORD_LIMIT = 200;
+/** Refusal rows stop being added once a timeline holds this many rows. */
+export const TIMELINE_LIMIT = 500;
+
+/** A refusal as the relay answers it: status code, what happened, what to do next. */
+export interface Problem {
+  status: number;
+  what: string;
+  next: string;
+}
+
+/** Same status and body for an unknown id, a wrong token and a token of the wrong role. */
+export const UNKNOWN_SESSION: Problem = {
+  status: 404,
+  what: "No such session.",
+  next: "Check the link or pairing code.",
+};
+
+export const RECORDED_READ_ONLY: Problem = {
+  status: 403,
+  what: "The recorded session is read-only.",
+  next: "Open your own session with seance share.",
+};
+
+export type StoreResult = { ok: true; session: Session } | { ok: false; problem: Problem };
+
+export interface NewSession {
+  base: string;
+  diff: string;
+  hash: string;
+  requirement: string;
+  agent: string;
+}
+
+export interface StoreOptions {
+  now: () => number;
+  ttlMs: number;
+  recorded: SessionView | null;
+}
+
+const RECORDED_REFUSALS = new Set<Refusal["code"]>(["wrong_role", "pairing_reused", "pairing_expired"]);
+
+/** A wrong-role refusal is answered exactly like an unknown session, so a token cannot probe. */
+function problemFor(refusal: Refusal): Problem {
+  switch (refusal.code) {
+    case "wrong_role":
+      return UNKNOWN_SESSION;
+    case "pairing_expired":
+      return { status: 410, what: refusal.reason, next: refusal.next };
+    case "limit":
+      return { status: 413, what: refusal.reason, next: refusal.next };
+    default:
+      return { status: 409, what: refusal.reason, next: refusal.next };
+  }
+}
+
+function hashOf(action: Action): string | null {
+  return action.type === "redeem_pairing" ? null : action.hash;
+}
+
+export class SessionStore {
+  readonly #sessions = new Map<string, Session>();
+  readonly #now: () => number;
+  readonly #ttlMs: number;
+  readonly #recorded: SessionView | null;
+
+  constructor(options: StoreOptions) {
+    this.#now = options.now;
+    this.#ttlMs = options.ttlMs;
+    this.#recorded = options.recorded === null ? null : { ...options.recorded, id: RECORDED_SESSION_ID };
+  }
+
+  #expired(session: Session): boolean {
+    return this.#now() - session.lastActivityAt >= this.#ttlMs;
+  }
+
+  /** A live session, or undefined for an unknown or expired id. Expired sessions are deleted on sight. */
+  find(id: string): Session | undefined {
+    const session = this.#sessions.get(id);
+    if (session === undefined) return undefined;
+    if (this.#expired(session)) {
+      this.#sessions.delete(id);
+      return undefined;
+    }
+    return session;
+  }
+
+  isRecorded(id: string): boolean {
+    return this.#recorded !== null && id === RECORDED_SESSION_ID;
+  }
+
+  recordedView(): SessionView | null {
+    return this.#recorded;
+  }
+
+  liveCount(): number {
+    this.sweep();
+    return this.#sessions.size;
+  }
+
+  /** Opens a session with its first version. The hash has been checked by the caller. */
+  create(input: NewSession): StoreResult {
+    if (this.liveCount() >= SESSION_LIMIT) {
+      return {
+        ok: false,
+        problem: { status: 503, what: `Too many live sessions (limit ${SESSION_LIMIT}).`, next: "Try again later." },
+      };
+    }
+    const now = this.#now();
+    let id = newSessionId();
+    while (this.#sessions.has(id)) id = newSessionId();
+    const empty: Session = {
+      id,
+      authorToken: newToken(),
+      reviewerToken: null,
+      pairingCode: newPairingCode(),
+      pairingCreatedAt: now,
+      pairingRedeemed: false,
+      authorAgent: input.agent,
+      reviewerAgent: null,
+      createdAt: now,
+      lastActivityAt: now,
+      versions: [],
+      runs: [],
+      approvals: [],
+      gateChecks: [],
+      events: [],
+      recorded: false,
+    };
+    const result = reduce(
+      empty,
+      { type: "add_version", role: "author", base: input.base, diff: input.diff, hash: input.hash, requirement: input.requirement },
+      now,
+    );
+    if (!result.ok) return { ok: false, problem: problemFor(result.refusal) };
+    this.#sessions.set(id, result.session);
+    return { ok: true, session: result.session };
+  }
+
+  /** The role whose token this is, or null. Compares in constant time against both tokens. */
+  roleOf(session: Session, token: string | null): "author" | "reviewer" | null {
+    if (token === null) return null;
+    const author = secretsEqual(token, session.authorToken);
+    const reviewer = session.reviewerToken !== null && secretsEqual(token, session.reviewerToken);
+    if (author) return "author";
+    if (reviewer) return "reviewer";
+    return null;
+  }
+
+  /** True when the code matches the session's pairing code after normalisation, in constant time. */
+  pairingMatches(session: Session, code: string): boolean {
+    return secretsEqual(normalisePairingCode(code), normalisePairingCode(session.pairingCode));
+  }
+
+  /** Runs an action through the reducer, enforces the limits, and stores the result. */
+  apply(id: string, action: Action): StoreResult {
+    if (this.isRecorded(id)) return { ok: false, problem: RECORDED_READ_ONLY };
+    const session = this.find(id);
+    if (session === undefined) return { ok: false, problem: UNKNOWN_SESSION };
+    const now = this.#now();
+    const result = reduce(session, action, now);
+    if (!result.ok) {
+      const refusal = result.refusal;
+      if (RECORDED_REFUSALS.has(refusal.code) || action.type === "post_approval") {
+        this.#addRefusalRow(session, action, refusal, now);
+      }
+      return { ok: false, problem: problemFor(refusal) };
+    }
+    const limit = this.#overLimit(session, action);
+    if (limit !== null) return { ok: false, problem: limit };
+    this.#sessions.set(id, result.session);
+    return { ok: true, session: result.session };
+  }
+
+  #overLimit(session: Session, action: Action): Problem | null {
+    if (action.type === "add_version" && session.versions.length >= VERSION_LIMIT) {
+      return {
+        status: 413,
+        what: `This session already holds ${VERSION_LIMIT} versions, the limit.`,
+        next: "Open a new session for further changes.",
+      };
+    }
+    const isRecord = action.type === "post_run" || action.type === "post_approval" || action.type === "post_gate_check";
+    const records = session.runs.length + session.approvals.length + session.gateChecks.length;
+    if (isRecord && records >= RECORD_LIMIT) {
+      return {
+        status: 413,
+        what: `This session already holds ${RECORD_LIMIT} records, the limit.`,
+        next: "Open a new session to continue the review.",
+      };
+    }
+    return null;
+  }
+
+  /** Refusal rows do not count as activity, so they never extend a session's life. */
+  #addRefusalRow(session: Session, action: Action, refusal: Refusal, now: number): void {
+    if (session.events.length >= TIMELINE_LIMIT) return;
+    const hash = hashOf(action);
+    const version = hash === null ? undefined : session.versions.find((candidate) => candidate.hash === hash);
+    const row: Event = {
+      kind: "refusal",
+      versionNumber: version?.number ?? null,
+      hash,
+      at: now,
+      detail: refusal.reason,
+    };
+    this.#sessions.set(session.id, { ...session, events: [...session.events, row] });
+  }
+
+  /** Deletes sessions whose last accepted write is older than the time to live. Returns how many went. */
+  sweep(): number {
+    let deleted = 0;
+    for (const [id, session] of this.#sessions) {
+      if (this.#expired(session)) {
+        this.#sessions.delete(id);
+        deleted += 1;
+      }
+    }
+    return deleted;
+  }
+}
