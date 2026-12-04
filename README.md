@@ -3,7 +3,7 @@
 An approval should not outlive the code it approved, and Kiro will not push without one that covers the exact code.
 
 Live page: https://seance-relay.onrender.com
-Demo video: VIDEO_URL
+Demo video: https://youtu.be/3S-XMQhMpnE
 
 ## What it does
 
