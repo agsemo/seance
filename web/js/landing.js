@@ -1,10 +1,12 @@
-// The landing page: the recorded session, rendered with the receipt's component, and the edit box.
+// The landing page: the story, the recorded session rendered with the receipt's component, the
+// edit box, and the one-time reveal of sections as they scroll into view.
 
 import { changeHash } from "../hash.js";
 import { recordedApproval } from "./approved-version.js";
 import { mountEditBox, SAMPLE } from "./edit-box.js";
 import { el, replaceChildren } from "./dom.js";
 import { renderSession } from "./session-view.js";
+import { mountStory } from "./story.js";
 import { parseSessionView, recordingLabel, toSessionModel } from "./view-model.js";
 
 /** @typedef {import("./view-model.js").SessionView} SessionView */
@@ -19,6 +21,49 @@ function byId(id) {
   if (node === null) throw new Error(`The page is missing #${id}. Reload the page.`);
   return node;
 }
+
+/** What fades and rises in once. The edit box section is left out: it must not move. */
+const REVEAL = [
+  ".section:not(.section--feature) .section__title",
+  ".section:not(.section--feature) .section__lede",
+  ".section__label",
+  ".story",
+  ".step",
+  ".loop",
+  ".card",
+  ".facts li",
+  ".section__more",
+  ".commands",
+  ".limits",
+].join(", ");
+
+/**
+ * Mark the elements to reveal and show each one the first time it enters the viewport.
+ * With reduced motion, or without IntersectionObserver, nothing is marked and nothing moves.
+ * @param {MediaQueryList} reduce
+ */
+function revealOnScroll(reduce) {
+  if (reduce.matches || typeof IntersectionObserver === "undefined") return;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("is-in");
+        observer.unobserve(entry.target);
+      }
+    },
+    { rootMargin: "0px 0px -8% 0px" },
+  );
+  for (const node of document.querySelectorAll(REVEAL)) {
+    node.classList.add("reveal");
+    observer.observe(node);
+  }
+  document.body.classList.add("motion");
+}
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+mountStory(byId("story"), reduceMotion);
+revealOnScroll(reduceMotion);
 
 const recordedRoot = byId("recorded");
 const recordedLabel = byId("recorded-label");

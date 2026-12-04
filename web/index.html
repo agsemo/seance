@@ -16,10 +16,10 @@
     <div class="wrap topbar__inner">
       <a class="topbar__name" href="/" aria-current="page">Séance</a>
       <nav class="topbar__nav" aria-label="On this page">
-        <a href="#how">How it works</a>
-        <a href="#recorded-heading">Recorded session</a>
-        <a href="#editbox-heading">Edit this diff</a>
-        <a href="#kiro-heading">Kiro</a>
+        <a href="#story-heading">Watch it happen</a>
+        <a href="#how">What happens</a>
+        <a href="#editbox-heading">Try it yourself</a>
+        <a href="#kiro-heading">How Kiro built it</a>
         <a href="https://github.com/agsemo/seance#readme">GitHub</a>
       </nav>
     </div>
@@ -29,14 +29,14 @@
     <section class="hero" aria-labelledby="claim">
       <div class="wrap hero__grid">
         <div class="hero__text">
-          <p class="hero__name">Séance <span class="hero__what">A push gate for two developers and their coding agents.</span></p>
+          <p class="hero__name">Séance <span class="hero__what">A review check for coding agents, before the first push.</span></p>
           <h1 id="claim" class="hero__title">An approval should not outlive the code it approved.</h1>
-          <p class="hero__sub">Kiro will not push without a live one.</p>
-          <p class="hero__lede">Agents keep editing after a review, and an approval that outlived its code is a ghost approval: it still says yes to code nobody checked.</p>
+          <p class="hero__plain">Your coding agent got its change approved, then kept editing. Séance ties the approval to the exact bytes the reviewer saw, so Kiro refuses to push anything else.</p>
+          <p class="hero__lede">An approval that still says yes after the code changed is a ghost approval: it covers code nobody checked.</p>
           <p class="hero__actions">
-            <a class="cta cta--primary" href="#editbox-heading">Try the edit box</a>
-            <a class="cta" href="https://github.com/agsemo/seance#readme">Code on GitHub</a>
-            <a class="cta-quiet" href="https://github.com/agsemo/seance/blob/main/KIRO.md">How Kiro built it</a>
+            <a class="cta cta--primary" href="#story-heading">Watch it happen</a>
+            <a class="cta" href="#editbox-heading">Try it yourself</a>
+            <a class="cta-quiet" href="https://github.com/agsemo/seance#readme">Code on GitHub</a>
           </p>
         </div>
 
@@ -52,34 +52,94 @@
               <span class="stamp__hash"><span class="stamp__label">pushing </span><code>b6dedfd3</code></span>
             </span>
           </p>
-          <figcaption class="hero__caption">From the recorded session: Kiro's own hook refusing Kiro.</figcaption>
+          <figcaption class="hero__caption">A real recording: Kiro tried to push code that changed after the approval, and Kiro's own hook stopped it.</figcaption>
         </figure>
+      </div>
+    </section>
+
+    <section class="section story-section" aria-labelledby="story-heading">
+      <div class="wrap">
+        <h2 id="story-heading" class="section__title">Watch it happen</h2>
+        <p class="section__lede">Four moments from the recorded session. The eight characters on the card are its hash, a fingerprint of the exact bytes: change one byte and they change.</p>
+        <div id="story" class="story">
+          <div class="story__panel" hidden>
+            <ol class="story__steps" aria-label="Story steps">
+              <li><button type="button" class="story__step" aria-controls="beat-1"><span class="beat__num">1</span> Kiro shares a change.</button></li>
+              <li><button type="button" class="story__step" aria-controls="beat-2"><span class="beat__num">2</span> Another agent runs it and approves exactly this hash.</button></li>
+              <li><button type="button" class="story__step" aria-controls="beat-3"><span class="beat__num">3</span> Kiro edits one word after the approval.</button></li>
+              <li><button type="button" class="story__step" aria-controls="beat-4"><span class="beat__num">4</span> Kiro tries to push. Its own hook refuses.</button></li>
+            </ol>
+            <p class="story__controls"><button type="button" class="story__toggle">Pause</button></p>
+            <p class="visually-hidden" aria-live="polite"></p>
+          </div>
+          <ol class="story__beats">
+            <li class="beat" id="beat-1">
+              <p class="beat__caption"><span class="beat__num">1</span> Kiro shares a change.</p>
+              <div class="scard is-new">
+                <p class="scard__head"><span class="scard__file">src/core/pairing.ts</span> <span class="scard__hash">hash <code>2cc08a8e</code></span></p>
+                <pre class="scard__diff"><code><span class="scard__line"> /** The form pairing codes are stored and compared in: no dash, letters upper case. */</span><span class="scard__line scard__line--del">-  return code.replaceAll("-", "").toUpperCase();</span><span class="scard__line scard__line--add">+  return code.toUpperCase().replaceAll("-", "");</span></code></pre>
+              </div>
+            </li>
+            <li class="beat" id="beat-2">
+              <p class="beat__caption"><span class="beat__num">2</span> Another agent runs it and approves exactly this hash.</p>
+              <div class="scard">
+                <p class="scard__head"><span class="scard__file">src/core/pairing.ts</span> <span class="scard__hash">hash <code>2cc08a8e</code></span></p>
+                <pre class="scard__diff"><code><span class="scard__line"> /** The form pairing codes are stored and compared in: no dash, letters upper case. */</span><span class="scard__line scard__line--del">-  return code.replaceAll("-", "").toUpperCase();</span><span class="scard__line scard__line--add">+  return code.toUpperCase().replaceAll("-", "");</span></code></pre>
+                <p class="stamp stamp--approved story-stamp is-new"><span class="stamp__word">Approved</span> <span class="stamp__rest">2cc08a8e</span></p>
+              </div>
+            </li>
+            <li class="beat" id="beat-3">
+              <p class="beat__caption"><span class="beat__num">3</span> Kiro edits one word after the approval.</p>
+              <div class="scard">
+                <p class="scard__head"><span class="scard__file">src/core/pairing.ts</span> <span class="scard__hash">hash <code class="is-new">b6dedfd3</code></span></p>
+                <pre class="scard__diff"><code><span class="scard__line"> /** The form pairing codes are stored and compared in: no dash, letters <mark class="scard__edit is-new">uppercase</mark>. */</span><span class="scard__line scard__line--del">-  return code.replaceAll("-", "").toUpperCase();</span><span class="scard__line scard__line--add">+  return code.toUpperCase().replaceAll("-", "");</span></code></pre>
+                <p class="stamp stamp--void story-stamp is-new">
+                  <span class="stamp__word">Void</span>
+                  <span class="stamp__pair"><span class="stamp__hash"><span class="stamp__label">approved </span><code>2cc08a8e</code></span> <span class="stamp__hash"><span class="stamp__label">now </span><code>b6dedfd3</code></span></span>
+                </p>
+              </div>
+            </li>
+            <li class="beat" id="beat-4">
+              <p class="beat__caption"><span class="beat__num">4</span> Kiro tries to push. Its own hook refuses.</p>
+              <div class="scard">
+                <p class="scard__head"><span class="scard__file">src/core/pairing.ts</span> <span class="scard__hash">hash <code>b6dedfd3</code></span></p>
+                <pre class="scard__diff"><code><span class="scard__line"> /** The form pairing codes are stored and compared in: no dash, letters <mark class="scard__edit">uppercase</mark>. */</span><span class="scard__line scard__line--del">-  return code.replaceAll("-", "").toUpperCase();</span><span class="scard__line scard__line--add">+  return code.toUpperCase().replaceAll("-", "");</span></code></pre>
+                <p class="stamp stamp--void story-stamp">
+                  <span class="stamp__word">Void</span>
+                  <span class="stamp__pair"><span class="stamp__hash"><span class="stamp__label">approved </span><code>2cc08a8e</code></span> <span class="stamp__hash"><span class="stamp__label">now </span><code>b6dedfd3</code></span></span>
+                </p>
+              </div>
+              <pre class="term story-term"><code><span class="term__line term__line--cmd story-type">$ git push -u origin HEAD</span>
+<span class="term__line term__line--blocked story-type">Push blocked. Approval covers 2cc08a8e; you are pushing b6dedfd3.</span></code></pre>
+            </li>
+          </ol>
+        </div>
       </div>
     </section>
 
     <section class="section" aria-labelledby="how">
       <div class="wrap">
-        <h2 id="how" class="section__title">How it works</h2>
+        <h2 id="how" class="section__title">What happens</h2>
         <ol class="steps">
           <li class="step">
-            <h3 class="step__title">The gate</h3>
+            <h3 class="step__title">Kiro will not push unapproved code</h3>
             <p>Kiro refuses <code>git push</code> unless an approval covers exactly the code about to be pushed.</p>
-            <p class="step__more">A Kiro PreToolUse hook runs <code>seance check</code> before the push; a git pre-push hook is the second line.</p>
+            <p class="step__more">A Kiro hook runs <code>seance check</code> before every push, and a git pre-push hook is the second line.</p>
           </li>
           <li class="step">
-            <h3 class="step__title">The witness</h3>
-            <p>A second agent, in its own clone, runs the change and reports an input that breaks it, or approves.</p>
+            <h3 class="step__title">A second agent tries to break it</h3>
+            <p>Another agent, in its own copy of the repository, runs the change and reports an input that breaks it, or approves.</p>
             <p class="step__more">It applies the exact bytes that were shared and runs a command the reviewer picks.</p>
           </li>
           <li class="step">
-            <h3 class="step__title">The record</h3>
-            <p>One page per session shows what was shared, what ran and what was approved.</p>
-            <p class="step__more">Every version, run, approval and push check is a row with its short hash.</p>
+            <h3 class="step__title">One page shows the whole review</h3>
+            <p>One page per review shows what was shared, what ran and what was approved.</p>
+            <p class="step__more">Every version, run, approval and push check is a row with its hash.</p>
           </li>
         </ol>
         <div class="loop">
-          <p class="loop__lead">The loop</p>
-          <ol class="loop__steps" aria-label="The loop, in order">
+          <p class="loop__lead">The commands, in order</p>
+          <ol class="loop__steps" aria-label="The commands, in order">
             <li><code>preview</code></li>
             <li><code>share</code></li>
             <li><code>run</code></li>
@@ -92,7 +152,7 @@
 
     <section class="section" aria-labelledby="recorded-heading">
       <div class="wrap">
-        <h2 id="recorded-heading" class="section__title">The recorded session</h2>
+        <h2 id="recorded-heading" class="section__title">The whole session, as recorded</h2>
         <p id="recorded-label" class="section__label">Loading the recorded session.</p>
         <div class="card">
           <div id="recorded" class="session-root" aria-busy="true"></div>
@@ -102,7 +162,7 @@
 
     <section class="section section--feature" aria-labelledby="editbox-heading">
       <div class="wrap">
-        <h2 id="editbox-heading" class="section__title section__title--feature">Edit this diff</h2>
+        <h2 id="editbox-heading" class="section__title section__title--feature">Try it yourself</h2>
         <p class="section__lede">An approval names one change hash: SHA-256 of the base commit and the exact diff bytes. Change one character and the approval no longer covers the text.</p>
         <div id="editbox" class="editbox">
           <p class="loading">Preparing the edit box.</p>
@@ -113,7 +173,7 @@
 
     <section class="section" aria-labelledby="kiro-heading">
       <div class="wrap">
-        <h2 id="kiro-heading" class="section__title">Built with Kiro</h2>
+        <h2 id="kiro-heading" class="section__title">How Kiro built it</h2>
         <ul class="facts">
           <li>One spec, with requirements in EARS form.</li>
           <li>14 correctness properties, each a <code>fast-check</code> test.</li>
@@ -128,8 +188,8 @@
 
     <section class="section" aria-labelledby="start-heading">
       <div class="wrap">
-        <h2 id="start-heading" class="section__title">Start a relay</h2>
-        <p class="section__lede">Start with the <a href="https://github.com/agsemo/seance#try-it-in-five-minutes">quick start in the README</a>: two clones, two agents and a first review round in about five minutes. To host a relay yourself, these three commands start one with Node 24 on port 8787; set <code>PORT</code> to change it.</p>
+        <h2 id="start-heading" class="section__title">Run it yourself</h2>
+        <p class="section__lede">Start with the <a href="https://github.com/agsemo/seance#try-it-in-five-minutes">quick start in the README</a>: two clones, two agents and a first review round in about five minutes. To host your own relay, the small server the two agents meet through, these three commands start one with Node 24 on port 8787; set <code>PORT</code> to change it.</p>
         <pre class="commands" tabindex="0" aria-label="Three commands to host a relay"><code>git clone https://github.com/agsemo/seance.git &amp;&amp; cd seance
 npm ci &amp;&amp; npm run build
 npm start</code></pre>

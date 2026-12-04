@@ -89,3 +89,89 @@ test("the hero shows the recorded refusal verbatim: the recording's hashes and t
   assert.match(hero, new RegExp(`class="stamp stamp--void hero-stamp"[\\s\\S]*approved </span><code>${approved}</code>[\\s\\S]*pushing </span><code>${refused}</code>`));
   assert.equal(html.match(/<h1[\s>]/g)?.length, 1, "one h1");
 });
+
+test("the story plays four beats with the recording's own hashes, diff lines, edit and refusal", async () => {
+  const html = await readFile(new URL("web/index.html", root), "utf8");
+  const story = html.slice(html.indexOf('id="story-heading"'), html.indexOf('id="how"'));
+  assert.ok(story.length > 0 && html.indexOf('id="story-heading"') < html.indexOf('id="how"'), "the story comes right after the hero");
+  const view = parseSessionView(JSON.parse(await readFile(new URL("data/recorded-session.json", root), "utf8")));
+  const covered = view.versions.find((version) => version.number === view.coveredVersion?.number);
+  const refused = view.timeline.find((row) => row.kind === "check_refused")?.shortHash;
+  assert.ok(covered && refused);
+
+  const beats = story.split('<li class="beat"').slice(1);
+  assert.equal(beats.length, 4);
+  const captions = [
+    "Kiro shares a change.",
+    "Another agent runs it and approves exactly this hash.",
+    "Kiro edits one word after the approval.",
+    "Kiro tries to push. Its own hook refuses.",
+  ];
+  beats.forEach((beat, i) => assert.ok(beat.includes(`<span class="beat__num">${i + 1}</span> ${captions[i]}</p>`), `beat ${i + 1} caption`));
+  for (const [i, caption] of captions.entries()) {
+    assert.ok(story.includes(`aria-controls="beat-${i + 1}"><span class="beat__num">${i + 1}</span> ${caption}</button>`), `step button ${i + 1}`);
+  }
+
+  // Every diff line on the card is a line of the approved version, except the one edited word.
+  const decode = (text: string) => text.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+  const diffLines = covered.diff.split("\n");
+  for (const [i, beat] of beats.entries()) {
+    for (const m of beat.matchAll(/<span class="scard__line[^"]*">(.*?)<\/span>\n?/g)) {
+      const line = decode(m[1] ?? "");
+      const original = i >= 2 ? line.replace("letters uppercase.", "letters upper case.") : line;
+      assert.ok(diffLines.includes(original), `beat ${i + 1}: "${line}" is a line of version ${covered.number}`);
+    }
+  }
+  assert.match(beats[0] ?? "", new RegExp(`hash <code>${covered.shortHash}</code>`));
+  assert.match(beats[1] ?? "", new RegExp(`stamp stamp--approved story-stamp[\\s\\S]*${covered.shortHash}`));
+  assert.match(beats[2] ?? "", new RegExp(`hash <code class="is-new">${refused}</code>`));
+  assert.match(beats[2] ?? "", /<mark class="scard__edit is-new">uppercase<\/mark>/);
+  for (const beat of beats.slice(2)) {
+    assert.match(beat, new RegExp(`stamp stamp--void story-stamp[\\s\\S]*approved </span><code>${covered.shortHash}</code>[\\s\\S]*now </span><code>${refused}</code>`));
+  }
+  assert.ok(beats[3]?.includes(`<span class="term__line term__line--blocked story-type">Push blocked. Approval covers ${covered.shortHash}; you are pushing ${refused}.</span>`));
+  assert.doesNotMatch(story, /diff --git/, "the served page holds no diff header");
+  // The controls exist only for the live story; without JavaScript the panel stays hidden.
+  assert.match(story, /<div class="story__panel" hidden>/);
+  assert.match(story, /<button type="button" class="story__toggle">Pause<\/button>/);
+});
+
+test("the headline is followed by plain words, and the section titles are plain", async () => {
+  const html = await readFile(new URL("web/index.html", root), "utf8");
+  const afterClaim = html.slice(html.indexOf("</h1>"), html.indexOf('class="hero__actions"'));
+  assert.match(afterClaim, /<p class="hero__plain">Your coding agent got its change approved, then kept editing\./);
+  const titles = [...html.matchAll(/<h2 id="([a-z-]+)"[^>]*>([^<]+)<\/h2>/g)].map((m) => m[2]);
+  assert.deepEqual(titles, [
+    "Watch it happen",
+    "What happens",
+    "The whole session, as recorded",
+    "Try it yourself",
+    "How Kiro built it",
+    "Run it yourself",
+    "What this does not prove",
+  ]);
+});
+
+test("the stylesheet hides nothing unless a script added a class first, and reduced motion stops the story", async () => {
+  const css = await readFile(new URL("web/css/site.css", root), "utf8");
+  const landing = css.slice(css.indexOf("/* Landing page only."));
+  for (const block of landing.split("}")) {
+    const [selector = "", body = ""] = block.split("{").slice(-2);
+    if (/opacity:\s*0;|visibility:\s*hidden;/.test(body) && !/story__untyped|^\s*(from|to)\s*$/.test(selector)) {
+      assert.match(selector, /body\.motion|\.story--live/, `"${selector.trim()}" hides content without a script class`);
+    }
+  }
+  const motion = landing.slice(landing.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  assert.ok(motion.length > 0, "the animations sit in a no-preference block");
+  for (const m of landing.matchAll(/animation:\s*[a-z-]+\s+(\d+)ms[^;]*;|transition:[^;]*;/g)) {
+    for (const ms of m[0].matchAll(/(\d+)ms/g)) {
+      const value = Number(ms[1]);
+      assert.ok(value === 0 || (value >= 150 && value <= 600), `${m[0]}: ${value} ms`);
+    }
+    assert.doesNotMatch(m[0], /cubic-bezier|linear|ease-in(?!-)/, "ease-out only");
+  }
+  const story = await readFile(new URL("web/js/story.js", root), "utf8");
+  assert.match(story, /if \(!reduce\.matches\) enable\(\);/, "the story starts only without a reduced-motion preference");
+  const landingJs = await readFile(new URL("web/js/landing.js", root), "utf8");
+  assert.match(landingJs, /if \(reduce\.matches \|\| typeof IntersectionObserver === "undefined"\) return;/);
+});

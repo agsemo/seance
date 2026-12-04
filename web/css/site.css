@@ -893,11 +893,11 @@ body.landing {
   max-width: 15ch;
 }
 
-.hero__sub {
-  font-family: var(--serif);
-  font-size: clamp(1.375rem, 1rem + 1.6vw, 2.125rem);
-  line-height: 1.2;
-  max-width: 24ch;
+/* The plain-words sentence under the claim. */
+.hero__plain {
+  font-size: clamp(1.1875rem, 1rem + 0.6vw, 1.4375rem);
+  line-height: 1.45;
+  max-width: 40ch;
   padding-left: var(--s3);
   border-left: 4px solid var(--ink);
 }
@@ -1248,4 +1248,369 @@ body.landing {
 
 .facts code {
   white-space: nowrap;
+}
+
+/* Watch it happen. Without JavaScript, or with reduced motion, the four beats are a static
+   numbered strip. story.js adds .story--live, which stacks them and shows one at a time. */
+
+.story__beats {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--s3) var(--s4);
+}
+
+/* Each beat spans three shared rows (caption, card, terminal), so the cards line up. */
+.beat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.beat__caption {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.beat__num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid currentColor;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The diff card: three real lines of the recorded change and its short hash. */
+.scard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--ink);
+}
+
+.scard__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1) var(--s3);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--rule-faint);
+}
+
+.scard__file {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.scard__hash {
+  font-weight: 600;
+}
+
+.scard__hash code {
+  display: inline-block;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.scard__diff {
+  padding: var(--s2) 0;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.scard__diff code {
+  font-size: 1em;
+}
+
+.scard__line {
+  display: block;
+  padding-inline: var(--s3);
+  border-left: 3px solid transparent;
+}
+
+.scard__line--add {
+  background: var(--add-bg);
+  border-left-color: var(--add-bar);
+}
+
+.scard__line--del {
+  background: var(--del-bg);
+  border-left-color: var(--del-bar);
+}
+
+.scard__edit {
+  background: var(--add-bg);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+/* The receipt's stamp, smaller, set at the card's foot with a small tilt. */
+.landing .stamp.story-stamp {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  justify-self: end;
+  margin: var(--s1) var(--s3) var(--s3);
+  padding: var(--s1) var(--s3);
+  border-width: 0.25rem;
+  transform: rotate(-4deg);
+}
+
+.landing .story-stamp .stamp__word {
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+}
+
+.landing .story-stamp .stamp__pair {
+  gap: 0 var(--s2);
+  font-size: 0.875rem;
+  padding-bottom: 0;
+}
+
+.landing .story-stamp .stamp__rest {
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+
+.story-term {
+  font-size: 0.8125rem;
+}
+
+.story__untyped {
+  visibility: hidden;
+}
+
+/* Live: the step list and the Pause button beside one stage where the beats are stacked. */
+
+.story--live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.story--live .story__panel {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+}
+
+.story__steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--s1);
+}
+
+.story__step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--s2) var(--s3);
+  font: inherit;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--ink-muted);
+  background: transparent;
+  border: 0;
+  border-left: 4px solid var(--rule-faint);
+  cursor: pointer;
+  transition: color 200ms ease-out, border-color 200ms ease-out, background-color 200ms ease-out;
+}
+
+.story__step:hover {
+  color: var(--ink);
+}
+
+.story__step[aria-current="step"] {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--paper-sunk);
+  border-left-color: var(--ink);
+}
+
+.story__step[aria-current="step"] .beat__num {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.story__toggle {
+  min-height: 2.75rem;
+  padding: var(--s1) var(--s4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.story__toggle:hover {
+  background: var(--paper-sunk);
+}
+
+.story--live .story__beats {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.story--live .beat {
+  grid-area: 1 / 1 / span 3;
+  visibility: hidden;
+}
+
+.story--live .beat.is-current {
+  visibility: visible;
+}
+
+/* The step list already shows the caption; keep it for screen readers only. */
+.story--live .beat__caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.story--live .scard__diff {
+  font-size: 0.875rem;
+}
+
+.story--live .story-stamp .stamp__word {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+}
+
+.story--live .story-term {
+  font-size: 0.875rem;
+}
+
+@media (min-width: 64rem) {
+  .story--live {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    gap: var(--s5);
+    align-items: start;
+  }
+}
+
+/* Motion. Only with no motion preference, and only after landing.js or story.js adds a class:
+   without JavaScript nothing is hidden. Durations 150 to 600 ms, ease-out, no overshoot. */
+
+@media (prefers-reduced-motion: no-preference) {
+  body.motion .reveal {
+    opacity: 0;
+    transform: translateY(1rem);
+    transition: opacity 500ms ease-out, transform 500ms ease-out;
+  }
+
+  body.motion .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  body.motion .step.reveal:nth-child(2),
+  body.motion .facts li.reveal:nth-child(2) {
+    transition-delay: 150ms;
+  }
+
+  body.motion .step.reveal:nth-child(3),
+  body.motion .facts li.reveal:nth-child(3) {
+    transition-delay: 300ms;
+  }
+
+  body.motion .facts li.reveal:nth-child(n + 4) {
+    transition-delay: 450ms;
+  }
+
+  body.motion .hero-stamp {
+    animation: hero-stamp-down 450ms ease-out 300ms both;
+  }
+
+  .story--live .beat.is-current .scard.is-new,
+  .story--live .beat.is-current .story-term {
+    animation: story-rise 400ms ease-out both;
+  }
+
+  .story--live .beat.is-current .story-stamp.is-new {
+    animation: story-stamp-down 350ms ease-out 250ms both;
+  }
+
+  .story--live .beat.is-current code.is-new {
+    animation: story-rise 300ms ease-out 150ms both;
+  }
+
+  .story--live .beat.is-current .scard__edit.is-new {
+    animation: story-mark 600ms ease-out both;
+  }
+}
+
+@keyframes hero-stamp-down {
+  from {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.4);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-3deg) scale(1);
+  }
+}
+
+@keyframes story-stamp-down {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.5);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes story-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes story-mark {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: var(--add-bg);
+  }
 }
