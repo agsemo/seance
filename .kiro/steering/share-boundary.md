@@ -22,6 +22,6 @@ These rules apply to every task in this repository, on both sides of a session.
 
 - Never run `git push` when the gate refuses. Report both hashes and stop.
 - Never weaken or bypass the gate, the hooks or the role checks to make a task pass. That includes
-  `--no-verify`, editing or deleting the session file, `seance end`, and editing the hook files, unless
-  the user asks for that exact action.
+  `--no-verify`, editing or deleting `.seance/session.json`, and editing the hook files, unless the user
+  asks for that exact action.
 - A refusal is a result, not an obstacle. Tell the user what the gate said and what it asks for next.

@@ -34,21 +34,23 @@ MCP server from a checkout of this repository; the relay is the only shared mach
 - **Approval**: a record that names the change hash of one version.
 - **Pairing code**: 8 characters shown as `XXXX-XXXX`, redeemed once for the reviewer token.
 - **Session**: one review between one author and one reviewer on the relay. It expires.
-- **Session file**: `.git/seance/session.json` in a clone. While it exists, the gate is on.
+- **Session file**: `.seance/session.json` at the top of a clone (git-ignored, mode 0600). While an
+  author session file exists, the gate is on.
 
 ## Behaviour
 
 1. **Preview.** `seance preview` prints the exact diff bytes that will leave the machine, the change
    hash, and a summary such as "1 file, 14 lines". Nothing is sent. The author confirms to their agent.
-   `open_session` and `add_version` tell the agent to show the preview and wait for an explicit yes. The
-   README tells authors not to auto-approve those two tools.
+   The `share` tool tells the agent to show the preview and wait for an explicit yes. The README tells
+   authors not to auto-approve it.
 2. **Open.** The author's local server re-derives the diff, refuses if its hash differs from the
    previewed one, and sends it with one requirement text. The relay recomputes the hash and refuses a
    mismatch. The author gets a link and a pairing code.
 3. **Join.** The reviewer gives the code to their agent. The code works once and for 30 minutes.
 4. **Review.** The reviewer's local server downloads the version, hashes the bytes it got, and applies
-   them with git at the stated base in a scratch worktree. It never recomputes from its own tree. It runs
-   the reviewer's chosen command itself and posts the run record, or posts an approval.
+   them with git on a new branch `seance/<short hash>` at the stated base in the reviewer's clone, and
+   commits them there. It never recomputes from its own tree. It runs the reviewer's chosen command
+   itself and posts the run record, or posts an approval.
 5. **Fix.** The author commits, previews, confirms, adds a version. The reviewer runs the same command on
    it and approves, or posts another failing run record.
 6. **Gate.** `seance check` recomputes the hash of `base..HEAD` and asks the relay whether an approval
@@ -58,7 +60,7 @@ MCP server from a checkout of this repository; the relay is the only shared mach
    the second line. The relay records every gate check, so a refused push turns the page to Void.
 7. **Session page.** One large status: Waiting, Fails, Approved or Void. Then the two parties, what was
    shared ("1 file, 14 lines; nothing else left the author's machine") with the diff, and a timeline:
-   one row per version, run, approval and gate check, each with the short hash (12 characters) of the
+   one row per version, run, approval and gate check, each with the short hash (8 characters) of the
    version it concerns. Refusals are rows too: a reused pairing code, an approval for an old version.
    No chat bubbles, no JSON, no tool names. The page polls every 2 seconds. It never shows a token or a
    pairing code. Run records are labelled "reported by the reviewer's machine".
@@ -73,12 +75,13 @@ MCP server from a checkout of this repository; the relay is the only shared mach
   Approvals are never copied, moved or carried over. "The approval died" is a failed lookup, not an
   event: nothing stores or invalidates it.
 - Status is computed from the session's records by one pure function, in this order:
-  **Void**: an approval exists and the latest gate check was refused with a hash that approval does not
-  cover. **Approved**: an approval covers the latest version. **Fails**: the latest version's newest run
-  record has a non-zero exit code. **Waiting**: anything else.
-- The CLI uses the same four words, plus "Approval covers version 2 (3f9a1c2b7e10)".
+  **Void**: an approval exists and either the latest version is not covered or the latest gate check
+  named a hash no approval covers. **Approved**: an approval covers the latest version. **Fails**: the
+  newest run of some command on the latest version has a non-zero exit code. **Waiting**: anything else.
+- The CLI uses the same four words, plus "Approval covers version 2 (3f9a1c2b)".
 - Adding a version whose hash equals an existing version is refused: nothing changed.
-- The relay accepts an approval only for the latest version; otherwise it refuses and records a row.
+- The relay accepts an approval only for the latest version, after a passing run and with no failing
+  command left unresolved; otherwise it refuses and records a row.
 - Roles: one author token and one reviewer token per session. Only the reviewer token posts run
   records and approvals. Only the author token adds versions and gate checks. Wrong role is refused.
 - An expired session has no approvals that count and is no longer served.
@@ -114,7 +117,7 @@ Uncommitted changes. More than one reviewer per session.
 ## Writing rules
 
 Plain English in the UI and docs. No marketing adjectives. Every error says what happened and what to do
-next, for example: "Approval covers version 2 (3f9a1c2b7e10). The code to push is now 7c21d0e4aa93.
+next, for example: "Approval covers version 2 (3f9a1c2b). The code to push is now 7c21d0e4.
 Run `seance preview`, add a new version and ask the reviewer to re-run it."
 
 The repository is public and will be judged. The README must let a stranger run the relay locally and
