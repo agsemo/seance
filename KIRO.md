@@ -106,6 +106,16 @@ more thing, a status line that quoted a 330-character command, and that became r
 
 After these runs `npm run check` runs 212 tests.
 
+## The landing page, rebuilt twice
+
+The first landing page read like a document. Run 15 rebuilt it around the real refusal from the
+recorded session: the first screen shows Kiro's own hook stopping the push, with the Void stamp
+and both hashes. A first look still found it hard to follow, so run 18 rewrote the section titles
+in plain words and added "Watch it happen": four animated steps (share, approve, one word changes,
+push refused) built only from the recorded session's diff, hashes and refusal text. It stays still
+when the visitor's system asks for reduced motion. Both runs were limited to the landing page's
+files, so the receipt page did not change. After run 18 `npm run check` runs 216 tests.
+
 ## How the runs were started
 
 Headless, for the spec and the early runs:
