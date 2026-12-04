@@ -1,0 +1,15 @@
+# The relay runs on free hosting that sleeps when idle. This request every ten
+# minutes keeps the public page and the gate answering without a cold start.
+name: keep-warm
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Request the health check
+        run: curl --silent --show-error --fail --retry 2 --max-time 90 https://seance-relay.onrender.com/healthz
