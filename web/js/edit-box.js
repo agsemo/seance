@@ -67,7 +67,13 @@ export function mountEditBox(root, approved) {
     class: "editbox__text",
     attrs: { id: "editbox-text", spellcheck: "false", autocomplete: "off", autocapitalize: "off", rows: "14", wrap: "off" },
   });
-  textarea.value = approved.diff;
+  /** What the textarea gives back for the approved text: it turns CRLF and CR into LF. */
+  let untouched = "";
+  function showApproved() {
+    textarea.value = approved.diff;
+    untouched = textarea.value;
+  }
+  showApproved();
   const reset = el("button", { class: "button", attrs: { type: "button" } }, "Reset to the approved text");
   const stampSlot = el("div", { class: "editbox__stamp" });
   const approvedCode = el("code", { class: "hash" }, shortHash(approved.hash));
@@ -104,7 +110,9 @@ export function mountEditBox(root, approved) {
 
   async function update() {
     const mine = ++sequence;
-    const hash = await changeHash(approved.base, encoder.encode(textarea.value));
+    // Until the reader changes something, the text is the approved diff, byte for byte.
+    const text = textarea.value === untouched ? approved.diff : textarea.value;
+    const hash = await changeHash(approved.base, encoder.encode(text));
     if (mine !== sequence) return;
     const verdict = editVerdict(approved.hash, hash);
     currentCode.textContent = verdict.currentShort;
@@ -126,7 +134,7 @@ export function mountEditBox(root, approved) {
 
   textarea.addEventListener("input", () => void update());
   reset.addEventListener("click", () => {
-    textarea.value = approved.diff;
+    showApproved();
     void update();
     textarea.focus();
   });

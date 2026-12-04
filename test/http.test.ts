@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import fc from "fast-check";
+import { Buffer } from "node:buffer";
 import type { SessionView } from "../src/core/types.ts";
+import { checkRecordedSession } from "../src/relay/recorded.ts";
 import { PAIRING_ALPHABET } from "../src/relay/ids.ts";
 import { RECORD_LIMIT, SESSION_LIMIT, VERSION_LIMIT } from "../src/relay/store.ts";
 import {
@@ -565,6 +567,96 @@ describe("the package's own pages", () => {
       }
       const index = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
       assert.equal((await call(t.url, "GET", "/")).text, index);
+    } finally {
+      await t.close();
+    }
+  });
+});
+
+describe("review fixes: logs, budget, connections", () => {
+  test("no path segment a client sent reaches a log line", async () => {
+    const t = await startRelay();
+    try {
+      const opened = await openSession(t.url);
+      const id = opened.sessionId;
+      const requests: Array<[string, string, string | undefined, string]> = [
+        ["POST", `/api/sessions/${id}`, "{not json", "/api/sessions/:id"],
+        ["POST", `/api/sessions/${id}/runs`, "{not json", "/api/sessions/:id/runs"],
+        ["POST", `/api/sessions/${id}/elsewhere`, "{not json", "/api/*"],
+        ["POST", `/api/${id}`, "{not json", "/api/*"],
+        ["GET", `/${id}`, undefined, "other"],
+        ["GET", `/${id}/x.js`, undefined, "other"],
+        ["POST", `/${id}`, "{}", "other"],
+        ["GET", `/s/${id}`, undefined, "/s/:id"],
+        ["GET", "/hash.js", undefined, "/hash.js"],
+        ["GET", "/favicon.ico", undefined, "other"],
+      ];
+      for (const [method, path, body, route] of requests) {
+        const before = t.logs.length;
+        await call(t.url, method, path, body);
+        const line = t.logs.slice(before).find((l) => l.includes('"request"'));
+        assert.ok(line !== undefined, `${method} ${path} was logged`);
+        assert.equal((JSON.parse(line) as { route: string }).route, route, `${method} ${path}`);
+      }
+      for (const line of t.logs) assert.ok(!line.includes(id), `log line holds the session id: ${line}`);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test("a path segment longer than 255 characters answers 404, not 500", async () => {
+    const t = await startRelay();
+    try {
+      const reply = await call(t.url, "GET", `/${"a".repeat(300)}.js`);
+      assert.equal(reply.status, 404);
+      assert.equal((await call(t.url, "GET", `/js/${"b".repeat(300)}.js`)).status, 404);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test("idle keep-alive connections outlive a hosting proxy's idle time", async () => {
+    const t = await startRelay();
+    try {
+      assert.equal(t.relay.server.keepAliveTimeout, 65_000);
+      assert.equal(t.relay.server.headersTimeout, 66_000);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test("stored diff bytes have one store-wide budget; expiry gives the bytes back", async () => {
+    const one = Buffer.byteLength(sampleDiff(1), "utf8");
+    const t = await startRelay({ maxStoredBytes: one * 2 + 10 });
+    try {
+      const first = await openSession(t.url, 1);
+      await openSession(t.url, 2);
+      assert.equal(t.relay.store.storedBytes(), one * 2);
+
+      const full = { what: "The relay is full: it holds as many diff bytes as it is allowed to store.", next: "Try again later, when older sessions have expired, or run your own relay." };
+      const diff = sampleDiff(3);
+      const open = await call(t.url, "POST", "/api/sessions", { base: BASE_A, diff, requirement: "r", hash: await hashOf(BASE_A, diff), agent: "k" });
+      assert.deepEqual([open.status, open.json], [503, full]);
+      const added = await addVersion(t.url, first, 4);
+      assert.deepEqual([added.status, added.reply.json], [503, full]);
+      assert.equal(t.relay.store.storedBytes(), one * 2, "a refused write stores nothing");
+
+      t.clock.advance(72 * HOUR);
+      assert.equal(t.relay.store.storedBytes(), 0);
+      const again = await openSession(t.url, 5);
+      assert.equal((await addVersion(t.url, again, 6)).status, 201);
+      assert.equal(t.relay.store.storedBytes(), one * 2);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test("the recorded session does not count towards the stored-bytes budget", async () => {
+    const recorded = await checkRecordedSession(await readFile(new URL("fixtures/recorded-session.json", import.meta.url), "utf8"), "fixture");
+    const t = await startRelay({ recorded, maxStoredBytes: Buffer.byteLength(sampleDiff(1), "utf8") });
+    try {
+      assert.equal(t.relay.store.storedBytes(), 0);
+      assert.equal((await openSession(t.url, 1)).sessionId.length, 22);
     } finally {
       await t.close();
     }

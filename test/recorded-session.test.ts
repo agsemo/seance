@@ -101,4 +101,37 @@ describe("the recorded-session checks, on the test fixture", () => {
     }
     await assert.rejects(checkRecordedSession("{", "bad"), /not valid JSON/);
   });
+
+  test("the scan reads parsed string values: a token after a newline inside a string is refused, naming the field", async () => {
+    const view = JSON.parse(await readFile(FIXTURE_FILE, "utf8")) as Record<string, unknown> & { timeline: Array<Record<string, unknown>> };
+    const row = view.timeline.findIndex((r) => typeof r["outputTail"] === "string");
+    assert.ok(row >= 0, "the fixture has a run row with an output tail");
+    const target = view.timeline[row];
+    assert.ok(target !== undefined);
+    target["outputTail"] = `line one\n${"Q".repeat(43)}\nline three`;
+    await assert.rejects(checkRecordedSession(JSON.stringify(view), "bad"), (error: unknown) => {
+      assert.ok(error instanceof RecordedSessionError);
+      assert.match(error.message, new RegExp(`shaped like a token at timeline\\[${row}\\]\\.outputTail`));
+      return true;
+    });
+    const nested = { ...view, statusSentence: `Tab\t${"Z".repeat(43)}` };
+    await assert.rejects(checkRecordedSession(JSON.stringify(nested), "bad"), /shaped like a token at statusSentence/);
+  });
+
+  test("the pairing-code placeholder in help text is allowed; a real pairing-shaped string is still refused", async () => {
+    const view = JSON.parse(await readFile(FIXTURE_FILE, "utf8")) as Record<string, unknown> & { timeline: Array<Record<string, unknown>> };
+    const row = view.timeline.findIndex((r) => typeof r["outputTail"] === "string");
+    const target = view.timeline[row];
+    assert.ok(target !== undefined);
+    target["outputTail"] = "usage: seance join <link> XXXX-XXXX\n";
+    const loaded = await checkRecordedSession(JSON.stringify(view), "help text");
+    assert.equal(loaded.timeline[row]?.outputTail, "usage: seance join <link> XXXX-XXXX\n");
+
+    target["outputTail"] = "usage: seance join <link> XXXX-XXXX\njoined with K7QM-2RTV\n";
+    await assert.rejects(checkRecordedSession(JSON.stringify(view), "bad"), (error: unknown) => {
+      assert.ok(error instanceof RecordedSessionError);
+      assert.match(error.message, new RegExp(`shaped like a pairing code at timeline\\[${row}\\]\\.outputTail`));
+      return true;
+    });
+  });
 });

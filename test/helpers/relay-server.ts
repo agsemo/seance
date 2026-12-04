@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import type { AddressInfo } from "node:net";
 import { changeHash } from "../../web/hash.js";
 import type { SessionView } from "../../src/core/types.ts";
+import { DEFAULT_MAX_STORED_BYTES } from "../../src/relay/config.ts";
 import { createRelay } from "../../src/relay/server.ts";
 import type { Relay } from "../../src/relay/server.ts";
 import type { StaticRoots } from "../../src/relay/static.ts";
@@ -34,6 +35,7 @@ export interface TestRelayOptions {
   roots?: StaticRoots;
   trustProxy?: boolean;
   sessionTtlHours?: number;
+  maxStoredBytes?: number;
 }
 
 export async function startRelay(options: TestRelayOptions = {}): Promise<TestRelay> {
@@ -46,6 +48,7 @@ export async function startRelay(options: TestRelayOptions = {}): Promise<TestRe
     trustProxy: options.trustProxy ?? false,
     packageVersion: PACKAGE_VERSION,
     recorded: options.recorded ?? null,
+    maxStoredBytes: options.maxStoredBytes ?? DEFAULT_MAX_STORED_BYTES,
     roots: options.roots ?? { web: WEB_ROOT, data: DATA_ROOT },
     log: (line) => logs.push(line),
   });

@@ -4,6 +4,8 @@ import { renderSession, swapSession } from "./session-view.js";
 import { announcement, parseSessionView, toSessionModel } from "./view-model.js";
 
 const POLL_MS = 2000;
+/** A poll that has no answer after this long counts as a failed poll. */
+const POLL_TIMEOUT_MS = 8000;
 
 /** @typedef {import("./view-model.js").SessionModel} SessionModel */
 
@@ -32,10 +34,14 @@ let timer;
 let stopped = false;
 let inFlight = false;
 
-/** @param {string | null} text */
+/**
+ * The notice is a status region: write it only when its wording changes, so it is not re-announced.
+ * @param {string | null} text
+ */
 function showNotice(text) {
-  notice.textContent = text ?? "";
-  notice.hidden = text === null;
+  const wording = text ?? "";
+  if (notice.textContent !== wording) notice.textContent = wording;
+  if (notice.hidden !== (text === null)) notice.hidden = text === null;
 }
 
 /** @param {string} text */
@@ -60,6 +66,7 @@ async function poll() {
     const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(POLL_TIMEOUT_MS),
     });
     if (response.status === 404) {
       fatal(
@@ -81,11 +88,11 @@ async function poll() {
     }
     showNotice(null);
   } catch (error) {
-    const when = new Date().toISOString().slice(11, 19);
+    const reason = error instanceof Error && error.name === "TimeoutError" ? "no answer in 8 seconds" : error instanceof Error ? error.message : "no answer";
     showNotice(
       current === null
-        ? `Cannot reach the relay (${error instanceof Error ? error.message : "no answer"}). Trying again every 2 seconds.`
-        : `Cannot reach the relay. Showing the last view received; trying again every 2 seconds (last try ${when} UTC).`,
+        ? `Cannot reach the relay (${reason}). Trying again every 2 seconds.`
+        : "Cannot reach the relay. Showing the last view received; trying again every 2 seconds.",
     );
   } finally {
     inFlight = false;

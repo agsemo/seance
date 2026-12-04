@@ -31,6 +31,7 @@ async function main(): Promise<void> {
     trustProxy: config.trustProxy,
     packageVersion,
     recorded,
+    maxStoredBytes: config.maxStoredBytes,
     roots: { web: WEB_ROOT, data: DATA_ROOT },
     log,
   });

@@ -1,4 +1,5 @@
 // The only module that holds or changes session state.
+import { Buffer } from "node:buffer";
 import { normalisePairingCode } from "../core/pairing.ts";
 import { reduce } from "../core/reducer.ts";
 import type { Action, Event, Refusal, Session, SessionView } from "../core/types.ts";
@@ -46,6 +47,18 @@ export interface StoreOptions {
   now: () => number;
   ttlMs: number;
   recorded: SessionView | null;
+  /** Budget for the diff bytes of all live sessions together. The recorded session does not count. */
+  maxStoredBytes: number;
+}
+
+const RELAY_FULL: Problem = {
+  status: 503,
+  what: "The relay is full: it holds as many diff bytes as it is allowed to store.",
+  next: "Try again later, when older sessions have expired, or run your own relay.",
+};
+
+function storedBytesOf(session: Session): number {
+  return session.versions.reduce((sum, version) => sum + Buffer.byteLength(version.diff, "utf8"), 0);
 }
 
 const RECORDED_REFUSALS = new Set<Refusal["code"]>(["wrong_role", "pairing_reused", "pairing_expired"]);
@@ -73,10 +86,13 @@ export class SessionStore {
   readonly #now: () => number;
   readonly #ttlMs: number;
   readonly #recorded: SessionView | null;
+  readonly #maxStoredBytes: number;
+  #storedBytes = 0;
 
   constructor(options: StoreOptions) {
     this.#now = options.now;
     this.#ttlMs = options.ttlMs;
+    this.#maxStoredBytes = options.maxStoredBytes;
     this.#recorded = options.recorded === null ? null : { ...options.recorded, id: RECORDED_SESSION_ID };
   }
 
@@ -89,10 +105,28 @@ export class SessionStore {
     const session = this.#sessions.get(id);
     if (session === undefined) return undefined;
     if (this.#expired(session)) {
-      this.#sessions.delete(id);
+      this.#delete(session);
       return undefined;
     }
     return session;
+  }
+
+  /** The only place a session leaves the map, so its diff bytes go back to the budget. */
+  #delete(session: Session): void {
+    this.#sessions.delete(session.id);
+    this.#storedBytes -= storedBytesOf(session);
+  }
+
+  /** Diff bytes held by live sessions, swept first. */
+  storedBytes(): number {
+    this.sweep();
+    return this.#storedBytes;
+  }
+
+  #fits(diff: string): boolean {
+    const bytes = Buffer.byteLength(diff, "utf8");
+    if (this.#storedBytes + bytes <= this.#maxStoredBytes) return true;
+    return this.storedBytes() + bytes <= this.#maxStoredBytes;
   }
 
   isRecorded(id: string): boolean {
@@ -116,6 +150,7 @@ export class SessionStore {
         problem: { status: 503, what: `Too many live sessions (limit ${SESSION_LIMIT}).`, next: "Try again later." },
       };
     }
+    if (!this.#fits(input.diff)) return { ok: false, problem: RELAY_FULL };
     const now = this.#now();
     let id = newSessionId();
     while (this.#sessions.has(id)) id = newSessionId();
@@ -144,6 +179,7 @@ export class SessionStore {
     );
     if (!result.ok) return { ok: false, problem: problemFor(result.refusal) };
     this.#sessions.set(id, result.session);
+    this.#storedBytes += storedBytesOf(result.session);
     return { ok: true, session: result.session };
   }
 
@@ -178,6 +214,10 @@ export class SessionStore {
     }
     const limit = this.#overLimit(session, action);
     if (limit !== null) return { ok: false, problem: limit };
+    if (action.type === "add_version") {
+      if (!this.#fits(action.diff)) return { ok: false, problem: RELAY_FULL };
+      this.#storedBytes += Buffer.byteLength(action.diff, "utf8");
+    }
     this.#sessions.set(id, result.session);
     return { ok: true, session: result.session };
   }
@@ -220,9 +260,9 @@ export class SessionStore {
   /** Deletes sessions whose last accepted write is older than the time to live. Returns how many went. */
   sweep(): number {
     let deleted = 0;
-    for (const [id, session] of this.#sessions) {
+    for (const session of this.#sessions.values()) {
       if (this.#expired(session)) {
-        this.#sessions.delete(id);
+        this.#delete(session);
         deleted += 1;
       }
     }

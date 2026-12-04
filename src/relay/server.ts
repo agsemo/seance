@@ -19,6 +19,13 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
 };
 
+/** Longer than a hosting proxy's idle time, so the proxy never reuses a connection the relay has closed. */
+const KEEP_ALIVE_TIMEOUT_MS = 65_000;
+/** Must exceed the keep-alive timeout, or Node can drop a request that arrives on a reused connection. */
+const HEADERS_TIMEOUT_MS = 66_000;
+/** File systems refuse longer names; such a path is answered as not found. */
+const MAX_SEGMENT_LENGTH = 255;
+
 const SESSION_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
   "X-Robots-Tag": "noindex",
@@ -31,6 +38,8 @@ export interface RelayOptions {
   trustProxy: boolean;
   packageVersion: string;
   recorded: SessionView | null;
+  /** Store-wide budget for stored diff bytes; the recorded session does not count. */
+  maxStoredBytes: number;
   roots: StaticRoots;
   /** Receives one JSON line per request. Lines hold no ids, tokens, codes, diffs or output. */
   log: (line: string) => void;
@@ -111,15 +120,28 @@ function isSessionPath(pathname: string): boolean {
   return pathname.startsWith("/api/") || pathname.startsWith("/s/") || pathname === "/recorded-session.json";
 }
 
+// Log labels are fixed strings: no path segment a client sent ever reaches a log line.
+const NAMED_ROUTES = new Set(["/", "/hash.js", "/recorded-session.json", "/healthz", "/api/sessions", "/api/recorded"]);
+const API_ACTIONS = new Set(["join", "versions", "runs", "approvals", "checks"]);
+const API_SESSION_PATH = /^\/api\/sessions\/[^/]+(?:\/([^/]+))?$/;
+
 function routeLabel(pathname: string): string {
+  if (NAMED_ROUTES.has(pathname)) return pathname;
+  const api = API_SESSION_PATH.exec(pathname);
+  if (api !== null) {
+    const action = api[1];
+    if (action === undefined) return "/api/sessions/:id";
+    return API_ACTIONS.has(action) ? `/api/sessions/:id/${action}` : "/api/*";
+  }
+  if (pathname === "/api" || pathname.startsWith("/api/")) return "/api/*";
   if (pathname.startsWith("/s/")) return "/s/:id";
   if (pathname.startsWith("/js/")) return "/js/*";
   if (pathname.startsWith("/css/")) return "/css/*";
-  return pathname.length <= 40 && /^\/[A-Za-z0-9._/-]*$/.test(pathname) ? pathname : "other";
+  return "other";
 }
 
 export function createRelay(options: RelayOptions): Relay {
-  const store = new SessionStore({ now: options.now, ttlMs: options.sessionTtlHours * 3_600_000, recorded: options.recorded });
+  const store = new SessionStore({ now: options.now, ttlMs: options.sessionTtlHours * 3_600_000, recorded: options.recorded, maxStoredBytes: options.maxStoredBytes });
   const limiter = new PairingRateLimiter(options.now);
   let server: Server;
 
@@ -204,7 +226,7 @@ export function createRelay(options: RelayOptions): Relay {
       sendJson(res, head, 405, { what: "Only GET is answered here.", next: "Use GET." }, { Allow: "GET, HEAD", ...sessionHeaders });
       return { route: routeLabel(pathname), status: 405 };
     }
-    const file = await staticFile(pathname, options.roots);
+    const file = pathname.split("/").some((segment) => segment.length > MAX_SEGMENT_LENGTH) ? null : await staticFile(pathname, options.roots);
     if (file === null) {
       sendJson(res, head, 404, { what: "Nothing is served at this address.", next: "Open / for the landing page." }, sessionHeaders);
       return { route: routeLabel(pathname), status: 404 };
@@ -229,6 +251,9 @@ export function createRelay(options: RelayOptions): Relay {
         sendJson(res, false, 500, { what: "The relay failed to answer this request.", next: "Try again; if it keeps failing, restart the relay." });
       });
   });
+
+  server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
+  server.headersTimeout = HEADERS_TIMEOUT_MS;
 
   return { server, store, limiter };
 }

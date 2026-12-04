@@ -400,10 +400,19 @@ export function toSessionModel(view) {
   /** @type {{ covered: string, pushing: string } | null} */
   let voidPair = null;
   if (view.status === "void" && view.coveredVersion !== null) {
-    const refused = [...timeline].reverse().find((r) => r.kind === "check_refused");
+    // A refused gate check names the pushed hash only when it is the newest check and came after
+    // the newest approval; an older refusal says nothing about the code pushed now.
+    const lastApproved = timeline.findLastIndex((r) => r.kind === "approved");
+    const lastCheck = timeline.findLastIndex((r) => r.kind === "check_allowed" || r.kind === "check_refused");
+    const check = timeline[lastCheck];
     const latest = versions[versions.length - 1];
-    const pushing = refused !== undefined ? refused.shortHash : latest === undefined ? null : latest.shortHash;
-    if (pushing !== null) voidPair = { covered: view.coveredVersion.shortHash, pushing };
+    const pushing =
+      check !== undefined && check.kind === "check_refused" && lastCheck > lastApproved && check.shortHash !== "no hash"
+        ? check.shortHash
+        : latest === undefined
+          ? null
+          : latest.shortHash;
+    if (pushing !== null && pushing !== view.coveredVersion.shortHash) voidPair = { covered: view.coveredVersion.shortHash, pushing };
   }
 
   return {

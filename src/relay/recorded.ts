@@ -8,9 +8,31 @@ import { recordedSessionFile } from "./schemas.ts";
 export class RecordedSessionError extends Error {}
 
 // A base64url run of 43 characters is the shape of a token; 8 pairing-alphabet characters split by a
-// dash is the shape of a pairing code. Neither may appear anywhere in the file.
+// dash is the shape of a pairing code. Neither may appear in any string value of the file.
 const TOKEN_SHAPE = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/;
-const PAIRING_SHAPE = /(?<![A-Za-z0-9])[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}(?![A-Za-z0-9])/;
+const PAIRING_SHAPE = /(?<![A-Za-z0-9])[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}(?![A-Za-z0-9])/g;
+// The placeholder that help text and the docs print where a code goes. It is not a code.
+const PAIRING_PLACEHOLDER = "XXXX-XXXX";
+
+/** Every string value in a parsed JSON value, at any depth, with the path of the field that holds it. */
+function* stringValues(value: unknown, path: string): Generator<[string, string]> {
+  if (typeof value === "string") {
+    yield [path, value];
+  } else if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) yield* stringValues(item, `${path}[${index}]`);
+  } else if (typeof value === "object" && value !== null) {
+    for (const [key, item] of Object.entries(value)) yield* stringValues(item, path === "" ? key : `${path}.${key}`);
+  }
+}
+
+/** The kind of secret a string looks like, or null. */
+function secretShape(text: string): "a token" | "a pairing code" | null {
+  if (TOKEN_SHAPE.test(text)) return "a token";
+  for (const match of text.matchAll(PAIRING_SHAPE)) {
+    if (match[0] !== PAIRING_PLACEHOLDER) return "a pairing code";
+  }
+  return null;
+}
 
 /** Checks a parsed recorded session and returns it as a view. Throws RecordedSessionError on any problem. */
 export async function checkRecordedSession(text: string, source: string): Promise<SessionView> {
@@ -28,10 +50,13 @@ export async function checkRecordedSession(text: string, source: string): Promis
       `${source} does not match the session view format at ${where}: ${issue?.message ?? "unknown problem"}. Record it again from GET /api/sessions/<id>.`,
     );
   }
-  if (TOKEN_SHAPE.test(text) || PAIRING_SHAPE.test(text)) {
-    throw new RecordedSessionError(
-      `${source} contains a string shaped like a token or a pairing code. Remove it; the recording must hold no secrets.`,
-    );
+  for (const [field, value] of stringValues(json, "")) {
+    const shape = secretShape(value);
+    if (shape !== null) {
+      throw new RecordedSessionError(
+        `${source} has a string shaped like ${shape} at ${field}. Remove it; the recording must hold no secrets.`,
+      );
+    }
   }
   for (const version of parsed.data.versions) {
     const hash = await changeHash(version.base, new Uint8Array(Buffer.from(version.diff, "utf8")));

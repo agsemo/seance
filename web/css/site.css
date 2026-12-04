@@ -300,13 +300,17 @@ a:hover {
   gap: var(--s5);
 }
 
+/* minmax(0, 1fr) gives the column a definite width, so the stamp's max-width binds. */
 .status {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--s3);
 }
 
+/* The sentence may quote a long command or hash: break it rather than widen the page. */
 .status__sentence {
+  overflow-wrap: anywhere;
   font-family: var(--serif);
   font-size: clamp(1.25rem, 1rem + 1vw, 1.625rem);
   line-height: 1.3;
@@ -332,8 +336,9 @@ a:hover {
   max-width: 100%;
 }
 
+/* Fits "Approved" in a 320 px viewport; reaches the full 7.5rem from about 1140 px. */
 .stamp__word {
-  font-size: clamp(3.25rem, 1.5rem + 9vw, 7.5rem);
+  font-size: clamp(2rem, 10.5vw, 7.5rem);
 }
 
 /* Approved: solid. */
@@ -435,6 +440,7 @@ a:hover {
 }
 
 .parties__row dd {
+  overflow-wrap: anywhere;
   font-size: 1.25rem;
   font-weight: 600;
 }
