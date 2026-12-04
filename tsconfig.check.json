@@ -1,0 +1,14 @@
+{
+  // Type-checks everything and emits nothing: src/, test/ and the browser
+  // modules under web/ (checkJs). "dom" is here for the browser modules.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noCheck": false,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "lib": ["es2023", "dom"],
+    "rootDir": "."
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "web/**/*.js"]
+}
