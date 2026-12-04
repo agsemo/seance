@@ -789,3 +789,463 @@ summary:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+/* Landing page only. Every rule below is scoped to body.landing or to class names only the
+   landing page uses, so the receipt page (session.html) looks exactly as before. */
+
+body.landing {
+  --measure: 72rem;
+  --text: 65ch;
+}
+
+.landing .skip {
+  z-index: 10;
+}
+
+.landing .wrap {
+  width: 100%;
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding-inline: var(--s4);
+}
+
+/* Top bar: sticky on wide screens only, so it never covers a phone screen. */
+
+.topbar {
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+.topbar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+  padding-block: var(--s2);
+}
+
+.topbar__name {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.topbar__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+  font-size: 0.9375rem;
+}
+
+.topbar__nav a {
+  display: inline-block;
+  padding-block: var(--s1);
+  text-decoration: none;
+}
+
+.topbar__nav a:hover {
+  text-decoration: underline;
+}
+
+/* Hero: the claim on the left, the refusal on the right; stacked on narrow screens. */
+
+.hero {
+  padding-block: clamp(2.5rem, 1rem + 6vw, 6rem);
+  border-bottom: 2px solid var(--ink);
+  overflow-x: clip;
+}
+
+.hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: center;
+}
+
+.hero__text {
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+}
+
+.hero__name {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.hero__what {
+  display: block;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.hero__title {
+  font-family: var(--serif);
+  font-size: clamp(2.25rem, 1.2rem + 4.4vw, 4.5rem);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  max-width: 15ch;
+}
+
+.hero__sub {
+  font-family: var(--serif);
+  font-size: clamp(1.375rem, 1rem + 1.6vw, 2.125rem);
+  line-height: 1.2;
+  max-width: 24ch;
+  padding-left: var(--s3);
+  border-left: 4px solid var(--ink);
+}
+
+.hero__lede {
+  font-size: 1.125rem;
+  max-width: var(--text);
+  color: var(--ink-muted);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  padding-top: var(--s2);
+}
+
+.cta {
+  display: inline-block;
+  padding: var(--s2) var(--s4);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: var(--paper-sunk);
+}
+
+.cta--primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.cta--primary:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.cta-quiet {
+  font-weight: 600;
+  padding-block: var(--s2);
+}
+
+.hero__visual {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+/* The terminal panel: static text, wraps instead of scrolling so it never widens the page. */
+.term {
+  width: 100%;
+  margin: 0;
+  padding: var(--s4);
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.term code {
+  font-size: 1em;
+}
+
+.term__line--cmd {
+  font-weight: 700;
+}
+
+.term__line--next {
+  color: var(--rule-faint);
+}
+
+/* The receipt's Void stamp, on paper, overlapping the panel's lower edge with a small tilt. */
+.landing .stamp.hero-stamp {
+  position: relative;
+  justify-self: end;
+  max-width: 94%;
+  margin-top: calc(-1 * var(--s4));
+  margin-right: var(--s3);
+  background: var(--paper);
+  transform: rotate(-3deg);
+}
+
+.landing .hero-stamp .stamp__word {
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+}
+
+.landing .hero-stamp .stamp__pair {
+  gap: var(--s1) var(--s2);
+  font-size: clamp(0.9375rem, 0.85rem + 0.4vw, 1.125rem);
+}
+
+.hero__caption {
+  margin-top: var(--s4);
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+
+/* Sections */
+
+.section {
+  padding-block: clamp(3rem, 2rem + 4vw, 5.5rem);
+  border-top: 1px solid var(--rule);
+}
+
+.hero + .section {
+  border-top: 0;
+}
+
+.section__title {
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  line-height: 1.15;
+  margin-bottom: var(--s4);
+}
+
+.section__label,
+.section__lede {
+  max-width: var(--text);
+  margin-bottom: var(--s4);
+  color: var(--ink-muted);
+  font-size: 1.0625rem;
+}
+
+.section__more {
+  margin-top: var(--s4);
+  font-weight: 600;
+}
+
+/* How it works */
+
+.steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  counter-reset: step;
+}
+
+.step {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 2px solid var(--ink);
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step);
+  font-family: var(--serif);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.step__title {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.step p {
+  max-width: var(--text);
+}
+
+.step__more {
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+
+.loop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s5);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--rule);
+}
+
+.loop__lead {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.loop__steps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+}
+
+.loop__steps code {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.loop__steps li + li::before {
+  content: "→";
+  content: "→" / "";
+  margin-right: var(--s3);
+  color: var(--ink-muted);
+}
+
+/* The recorded session, in a card. The stamp is smaller than on the receipt so "Approved"
+   fits the card at 320 px. */
+
+.card {
+  padding: clamp(var(--s3), 0.5rem + 2vw, var(--s5));
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--ink);
+}
+
+.landing .card .stamp__word {
+  font-size: clamp(1.75rem, 8vw, 5rem);
+}
+
+/* Edit this diff: the centre of the page, on a sunk band with more room and a large stamp. */
+
+.section--feature {
+  background: var(--paper-sunk);
+  border-block: 2px solid var(--ink);
+  padding-block: clamp(3.5rem, 2rem + 6vw, 7rem);
+}
+
+.section--feature + .section {
+  border-top: 0;
+}
+
+.section__title--feature {
+  font-size: clamp(2rem, 1.3rem + 3vw, 3.5rem);
+}
+
+.landing .editbox {
+  gap: var(--s4);
+}
+
+.landing .editbox__source {
+  max-width: var(--text);
+}
+
+.landing .editbox__text {
+  min-height: 22rem;
+  background: var(--paper);
+  font-size: 0.875rem;
+}
+
+.landing .editbox__result {
+  gap: var(--s4) var(--s5);
+  min-height: 7rem;
+}
+
+.landing .editbox .stamp.stamp--small {
+  border-width: 0.375rem;
+  padding: var(--s2) var(--s4);
+}
+
+.landing .editbox .stamp--small .stamp__word {
+  font-size: clamp(2rem, 1rem + 5vw, 4.5rem);
+}
+
+.landing .editbox__hashes dd {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+}
+
+/* Built with Kiro */
+
+.facts {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--s3) var(--s5);
+}
+
+.facts li {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--rule);
+  font-size: 1.0625rem;
+}
+
+.landing .limits {
+  max-width: var(--text);
+}
+
+@media (min-width: 48rem) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .landing [id] {
+    scroll-margin-top: 4.5rem;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero__grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: var(--s6);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .landing .wrap {
+    padding-inline: var(--s3);
+  }
+
+  .term {
+    padding: var(--s3);
+    font-size: 0.8125rem;
+  }
+
+  .loop {
+    padding: var(--s3);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  /* In the dark scheme the panel is a sunk block with a rule, not an inverted one. */
+  .term {
+    background: var(--paper-sunk);
+    color: var(--ink);
+    border-color: var(--rule);
+  }
+
+  .term__line--next {
+    color: var(--ink-muted);
+  }
+}
+
+.facts code {
+  white-space: nowrap;
+}

@@ -10,55 +10,142 @@
   <link rel="stylesheet" href="/css/site.css">
   <script type="module" src="/js/landing.js"></script>
 </head>
-<body>
+<body class="landing">
   <a class="skip" href="#main">Skip to the content</a>
-  <header class="masthead">
-    <a class="masthead__name" href="/" aria-current="page">Séance</a>
-    <p class="masthead__what">A push gate for two developers and their coding agents.</p>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="topbar__name" href="/" aria-current="page">Séance</a>
+      <nav class="topbar__nav" aria-label="On this page">
+        <a href="#how">How it works</a>
+        <a href="#recorded-heading">Recorded session</a>
+        <a href="#editbox-heading">Edit this diff</a>
+        <a href="#kiro-heading">Kiro</a>
+        <a href="https://github.com/agsemo/seance#readme">GitHub</a>
+      </nav>
+    </div>
   </header>
 
-  <main id="main" class="page">
-    <section class="claim" aria-labelledby="claim">
-      <h1 id="claim" class="claim__text">An approval should not outlive the code it approved, and Kiro will not push without a live one.</h1>
-      <p class="band__lede">Agents keep editing after a review, and an approval that outlived its code is a ghost approval: it still says yes to code nobody checked.</p>
-      <ol class="claim__steps">
-        <li><strong>The gate.</strong> Kiro refuses <code>git push</code> unless an approval covers exactly the code about to be pushed.</li>
-        <li><strong>The witness.</strong> A second agent, in its own clone, runs the change and reports an input that breaks it, or approves.</li>
-        <li><strong>The record.</strong> One page per session shows what was shared, what ran and what was approved.</li>
-      </ol>
-    </section>
+  <main id="main">
+    <section class="hero" aria-labelledby="claim">
+      <div class="wrap hero__grid">
+        <div class="hero__text">
+          <p class="hero__name">Séance <span class="hero__what">A push gate for two developers and their coding agents.</span></p>
+          <h1 id="claim" class="hero__title">An approval should not outlive the code it approved.</h1>
+          <p class="hero__sub">Kiro will not push without a live one.</p>
+          <p class="hero__lede">Agents keep editing after a review, and an approval that outlived its code is a ghost approval: it still says yes to code nobody checked.</p>
+          <p class="hero__actions">
+            <a class="cta cta--primary" href="#editbox-heading">Try the edit box</a>
+            <a class="cta" href="https://github.com/agsemo/seance#readme">Code on GitHub</a>
+            <a class="cta-quiet" href="https://github.com/agsemo/seance/blob/main/KIRO.md">How Kiro built it</a>
+          </p>
+        </div>
 
-    <section class="band" aria-labelledby="recorded-heading">
-      <h2 id="recorded-heading" class="band__title">A recorded session</h2>
-      <p id="recorded-label" class="band__label">Loading the recorded session.</p>
-      <div id="recorded" class="session-root" aria-busy="true"></div>
-    </section>
-
-    <section class="band" aria-labelledby="editbox-heading">
-      <h2 id="editbox-heading" class="band__title">Edit this diff</h2>
-      <p class="band__lede">An approval names one change hash: SHA-256 of the base commit and the exact diff bytes. Change one character and the approval no longer covers the text.</p>
-      <div id="editbox" class="editbox">
-        <p class="loading">Preparing the edit box.</p>
+        <figure class="hero__visual">
+          <pre class="term"><code><span class="term__line term__line--cmd">$ git push -u origin HEAD</span>
+<span class="term__line term__line--blocked">Push blocked. Approval covers 2cc08a8e; you are pushing b6dedfd3.</span>
+<span class="term__line term__line--next">Next: run seance preview, share the new version, and ask the reviewer to run it again and approve it.</span></code></pre>
+          <p class="stamp stamp--void hero-stamp">
+            <span class="stamp__word">Void</span>
+            <span class="stamp__pair">
+              <span class="stamp__hash"><span class="stamp__label">approved </span><code>2cc08a8e</code></span>
+              <span class="stamp__sep" aria-hidden="true">·</span>
+              <span class="stamp__hash"><span class="stamp__label">pushing </span><code>b6dedfd3</code></span>
+            </span>
+          </p>
+          <figcaption class="hero__caption">From the recorded session: Kiro's own hook refusing Kiro.</figcaption>
+        </figure>
       </div>
-      <noscript><p class="notice">The edit box needs JavaScript to compute the hash in this browser.</p></noscript>
     </section>
 
-    <section class="band" aria-labelledby="start-heading">
-      <h2 id="start-heading" class="band__title">Start a relay</h2>
-      <p class="band__lede">Start with the <a href="https://github.com/agsemo/seance#try-it-in-five-minutes">quick start in the README</a>: two clones, two agents and a first review round in about five minutes. To host a relay yourself, these three commands start one with Node 24 on port 8787; set <code>PORT</code> to change it.</p>
-      <pre class="commands" tabindex="0" aria-label="Three commands to host a relay"><code>git clone https://github.com/agsemo/seance.git &amp;&amp; cd seance
+    <section class="section" aria-labelledby="how">
+      <div class="wrap">
+        <h2 id="how" class="section__title">How it works</h2>
+        <ol class="steps">
+          <li class="step">
+            <h3 class="step__title">The gate</h3>
+            <p>Kiro refuses <code>git push</code> unless an approval covers exactly the code about to be pushed.</p>
+            <p class="step__more">A Kiro PreToolUse hook runs <code>seance check</code> before the push; a git pre-push hook is the second line.</p>
+          </li>
+          <li class="step">
+            <h3 class="step__title">The witness</h3>
+            <p>A second agent, in its own clone, runs the change and reports an input that breaks it, or approves.</p>
+            <p class="step__more">It applies the exact bytes that were shared and runs a command the reviewer picks.</p>
+          </li>
+          <li class="step">
+            <h3 class="step__title">The record</h3>
+            <p>One page per session shows what was shared, what ran and what was approved.</p>
+            <p class="step__more">Every version, run, approval and push check is a row with its short hash.</p>
+          </li>
+        </ol>
+        <div class="loop">
+          <p class="loop__lead">The loop</p>
+          <ol class="loop__steps" aria-label="The loop, in order">
+            <li><code>preview</code></li>
+            <li><code>share</code></li>
+            <li><code>run</code></li>
+            <li><code>approve</code></li>
+            <li><code>push</code>, checked against the approved hash</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="recorded-heading">
+      <div class="wrap">
+        <h2 id="recorded-heading" class="section__title">The recorded session</h2>
+        <p id="recorded-label" class="section__label">Loading the recorded session.</p>
+        <div class="card">
+          <div id="recorded" class="session-root" aria-busy="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--feature" aria-labelledby="editbox-heading">
+      <div class="wrap">
+        <h2 id="editbox-heading" class="section__title section__title--feature">Edit this diff</h2>
+        <p class="section__lede">An approval names one change hash: SHA-256 of the base commit and the exact diff bytes. Change one character and the approval no longer covers the text.</p>
+        <div id="editbox" class="editbox">
+          <p class="loading">Preparing the edit box.</p>
+        </div>
+        <noscript><p class="notice">The edit box needs JavaScript to compute the hash in this browser.</p></noscript>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="kiro-heading">
+      <div class="wrap">
+        <h2 id="kiro-heading" class="section__title">Built with Kiro</h2>
+        <ul class="facts">
+          <li>One spec, with requirements in EARS form.</li>
+          <li>14 correctness properties, each a <code>fast-check</code> test.</li>
+          <li>Five Kiro agents built the parts in parallel from one design.</li>
+          <li>The gate is a Kiro <code>PreToolUse</code> hook.</li>
+          <li>Four steering files; one is the share boundary.</li>
+          <li>An MCP server and a custom agent, <code>seance-author</code>.</li>
+        </ul>
+        <p class="section__more"><a href="https://github.com/agsemo/seance/tree/main/docs/kiro-runs">Every prompt and report: docs/kiro-runs</a></p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="start-heading">
+      <div class="wrap">
+        <h2 id="start-heading" class="section__title">Start a relay</h2>
+        <p class="section__lede">Start with the <a href="https://github.com/agsemo/seance#try-it-in-five-minutes">quick start in the README</a>: two clones, two agents and a first review round in about five minutes. To host a relay yourself, these three commands start one with Node 24 on port 8787; set <code>PORT</code> to change it.</p>
+        <pre class="commands" tabindex="0" aria-label="Three commands to host a relay"><code>git clone https://github.com/agsemo/seance.git &amp;&amp; cd seance
 npm ci &amp;&amp; npm run build
 npm start</code></pre>
+      </div>
     </section>
 
-    <section class="band" aria-labelledby="limits-heading">
-      <h2 id="limits-heading" class="band__title">What this does not prove</h2>
-      <ul class="limits">
-        <li>The gate stops accidents and agent edits, not a determined author. <code>git push --no-verify</code> skips the git hook, and deleting the session file turns the gate off.</li>
-        <li>The relay cannot prove the reviewer's machine ran the command. Runs are reported by the reviewer's machine; each record names the command, so the author can run it again.</li>
-        <li>The pairing code proves "whoever the author gave it to", not who the reviewer is.</li>
-        <li>A leaked link leaks the diff.</li>
-      </ul>
+    <section class="section" aria-labelledby="limits-heading">
+      <div class="wrap">
+        <h2 id="limits-heading" class="section__title">What this does not prove</h2>
+        <ul class="limits">
+          <li>The gate stops accidents and agent edits, not a determined author. <code>git push --no-verify</code> skips the git hook, and deleting the session file turns the gate off.</li>
+          <li>The relay cannot prove the reviewer's machine ran the command. Runs are reported by the reviewer's machine; each record names the command, so the author can run it again.</li>
+          <li>The pairing code proves "whoever the author gave it to", not who the reviewer is.</li>
+          <li>A leaked link leaks the diff.</li>
+        </ul>
+      </div>
     </section>
   </main>
 

@@ -70,3 +70,22 @@ test('"Start a relay" sends the reader to the README quick start first, then giv
   assert.match(readme, /^## Try it in five minutes$/m, "the anchor names a README heading");
   assert.match(section, /npm ci &amp;&amp; npm run build\nnpm start<\/code>/);
 });
+
+test("the hero shows the recorded refusal verbatim: the recording's hashes and the command line's own words", async () => {
+  const html = await readFile(new URL("web/index.html", root), "utf8");
+  const hero = html.slice(html.indexOf('class="hero"'), html.indexOf('id="how"'));
+  assert.ok(hero.indexOf('id="claim"') >= 0, "the claim is in the hero");
+  const view = parseSessionView(JSON.parse(await readFile(new URL("data/recorded-session.json", root), "utf8")));
+  const approved = view.coveredVersion?.shortHash;
+  const refused = view.timeline.find((row) => row.kind === "check_refused")?.shortHash;
+  assert.ok(approved && refused);
+  const actions = await readFile(new URL("src/local/actions.ts", root), "utf8");
+  assert.match(actions, /`Push blocked\. Approval covers \$\{covered\}; you are pushing \$\{pushing\}\.`/);
+  const next = /const BLOCKED_NEXT = "([^"]+)";/.exec(actions)?.[1];
+  assert.ok(next);
+  for (const line of ["$ git push -u origin HEAD", `Push blocked. Approval covers ${approved}; you are pushing ${refused}.`, next]) {
+    assert.ok(hero.includes(line), `the hero shows "${line}"`);
+  }
+  assert.match(hero, new RegExp(`class="stamp stamp--void hero-stamp"[\\s\\S]*approved </span><code>${approved}</code>[\\s\\S]*pushing </span><code>${refused}</code>`));
+  assert.equal(html.match(/<h1[\s>]/g)?.length, 1, "one h1");
+});
