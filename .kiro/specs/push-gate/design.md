@@ -292,6 +292,8 @@ interface SessionView {
 }
 ```
 
+`statusSentence` for `fails` reads `Fails. The command '<command>' failed on version <n> (<short hash>).` The sentence quotes at most the first 60 characters of the command (counted as Unicode code points, so a surrogate pair is never cut), followed by `…` when the command is longer; a command of 60 characters or fewer is quoted in full with no `…`. The run's timeline row keeps the full command in `command`.
+
 ### Session_File (`.seance/session.json`, on each clone)
 
 ```ts

@@ -158,6 +158,32 @@ test("waiting and fails sentences name the latest version", () => {
   );
 });
 
+function failWith(command: string): ReturnType<typeof toPublicView> {
+  const failing: Action = { type: "post_run", role: "reviewer", hash: V1, command, exitCode: 1, durationMs: 5, outputTail: "" };
+  return toPublicView(build([add(V1), failing]), "1.0.0");
+}
+
+test("the fails sentence quotes a command of 60 characters in full", () => {
+  const command = "c".repeat(60);
+  assert.equal(failWith(command).statusSentence, `Fails. The command '${command}' failed on version 1 (aaaaaaaa).`);
+});
+
+test("the fails sentence cuts a 61-character command to 60 and adds an ellipsis, and the run row keeps it whole", () => {
+  const command = `${"c".repeat(60)}d`;
+  const view = failWith(command);
+  assert.equal(view.statusSentence, `Fails. The command '${"c".repeat(60)}…' failed on version 1 (aaaaaaaa).`);
+  assert.equal(view.timeline.find((row) => row.kind === "run_failed")?.command, command);
+});
+
+test("the fails sentence never cuts inside a surrogate pair", () => {
+  // Code units 60 and 61 (1-based) are the two halves of one emoji.
+  const command = `${"c".repeat(59)}\u{1F47B}tail`;
+  assert.equal(command.length, 65);
+  const sentence = failWith(command).statusSentence;
+  assert.equal(sentence, `Fails. The command '${"c".repeat(59)}\u{1F47B}…' failed on version 1 (aaaaaaaa).`);
+  assert.equal(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(sentence), false);
+});
+
 test("a check refused before the approval leaves the page Approved, naming no stale hash", () => {
   const session = build([
     add(V1),

@@ -72,6 +72,20 @@ function distinctShortHashes(left: string, right: string): [string, string] {
   return [left.slice(0, length), right.slice(0, length)];
 }
 
+/** Longest command, in characters, that the Fails sentence quotes before cutting it. */
+const SENTENCE_COMMAND_LIMIT = 60;
+
+/**
+ * The command as the Fails sentence quotes it: in full up to 60 characters,
+ * else the first 60 and "…". Counts code points, so a surrogate pair is never
+ * split. The timeline row keeps the full command.
+ */
+function quotedCommand(command: string): string {
+  const characters = Array.from(command);
+  if (characters.length <= SENTENCE_COMMAND_LIMIT) return command;
+  return `${characters.slice(0, SENTENCE_COMMAND_LIMIT).join("")}…`;
+}
+
 function statusSentence(session: Session, status: DerivedStatus): string {
   const latest = latestVersion(session);
   if (latest === undefined) return "Waiting. Nothing has been shared yet.";
@@ -88,7 +102,7 @@ function statusSentence(session: Session, status: DerivedStatus): string {
     case "approved":
       return `Approved. Covers version ${latest.number} (${shortHash(latest.hash)}).`;
     case "fails":
-      return `Fails. The command '${failingCommandOnLatest(session) ?? ""}' failed on ${latestLabel}.`;
+      return `Fails. The command '${quotedCommand(failingCommandOnLatest(session) ?? "")}' failed on ${latestLabel}.`;
     case "waiting": {
       const runs = session.runs.filter((run) => run.hash === latest.hash);
       if (runs.length === 0) return `Waiting. ${capitalise(latestLabel)} has no run yet.`;
