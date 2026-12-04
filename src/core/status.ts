@@ -48,9 +48,24 @@ export function unresolvedFailure(session: Session): string | null {
 }
 
 /**
+ * The hash of the most recent Gate_Check recorded after the newest Approval, or
+ * null when there is no Approval or no check after it. "After" is the order in
+ * which the session recorded the two (its event list), never their clock times.
+ */
+export function checkAfterNewestApproval(session: Session): string | null {
+  let hash: string | null = null;
+  for (const event of session.events) {
+    if (event.kind === "approved") hash = null;
+    else if (event.kind === "check_allowed" || event.kind === "check_refused") hash = event.hash;
+  }
+  return session.approvals.length === 0 ? null : hash;
+}
+
+/**
  * The Derived_Status, computed from the records on every read. First match wins:
  * 1. void: an Approval exists and either the Latest_Version is not covered or
- *    the most recent Gate_Check names a hash that is not covered;
+ *    the most recent Gate_Check recorded after the newest Approval names a hash
+ *    that is not covered;
  * 2. approved: the Latest_Version is covered;
  * 3. fails: a command's newest run on the Latest_Version failed;
  * 4. waiting: anything else.
@@ -58,8 +73,8 @@ export function unresolvedFailure(session: Session): string | null {
 export function deriveStatus(session: Session): DerivedStatus {
   const latest = latestVersion(session);
   const latestCovered = latest !== undefined && isCovered(session, latest.hash);
-  const lastCheck = session.gateChecks.at(-1);
-  const recentCheckUncovered = lastCheck !== undefined && !isCovered(session, lastCheck.hash);
+  const lastCheck = checkAfterNewestApproval(session);
+  const recentCheckUncovered = lastCheck !== null && !isCovered(session, lastCheck);
 
   if (session.approvals.length > 0 && (!latestCovered || recentCheckUncovered)) return "void";
   if (latestCovered) return "approved";

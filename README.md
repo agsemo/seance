@@ -18,9 +18,9 @@ Two developers each work with a coding agent. One writes a change, the other rev
 
 ## Try it in five minutes
 
-You need Node 24 or newer, git (with `user.name` and `user.email` set), and two terminals. The commands use the deployed relay. It runs on a free Render instance, so the first request after a quiet period can be slow. To use a relay on your own machine instead, see "Run your own relay" at the end of this section.
+You need Node 24 or newer, git (with `user.name` and `user.email` set), and two terminals. The commands use the deployed relay. It runs on a free Render instance that sleeps when idle, so the first request after a quiet period can take up to a minute. If a command says the relay could not be reached, wait a minute and run it again. To use a relay on your own machine instead, see "Run your own relay" at the end of this section.
 
-Output below was recorded against a relay on `localhost:8792`. With the default relay, links start with `https://seance-relay.onrender.com`. Hashes and links differ on your machine.
+Output below was recorded against a relay on `localhost:8793`. With the default relay, links start with `https://seance-relay.onrender.com`. Hashes and links differ on your machine.
 
 Set up once. `demo/reset.sh` makes two clones of this repository, `author` and `reviewer`, each with its own bare `origin`, then runs `npm ci` and `npm run build` in both. It needs network access for `npm ci`.
 
@@ -39,6 +39,10 @@ Building reviewer clone at /tmp/seance-demo/reviewer
 Two clones are ready at commit 33d2e0d5bf32:
   author:   /tmp/seance-demo/author
   reviewer: /tmp/seance-demo/reviewer
+
+Next: start the relay (npm start in this repository), open the author clone in Kiro with
+the seance-author agent, and open the reviewer clone in the reviewer's agent with
+demo/reviewer.mcp.json.
 ```
 
 ### Author terminal
@@ -71,6 +75,8 @@ new file mode 100644
 +export function slugify(text) {
 +  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 +}
+
+To send exactly this: seance share --hash 1dc1554577ab00cab3ac476ee04d34370054573ea232c724131668224ef5ba82 --requirement "<what the change must do>"
 ```
 
 Read the preview. These are the only bytes that will leave your machine. Then share exactly that hash. `share` derives the diff again and refuses if the hash no longer matches. The first line copies the hash from the preview.
@@ -83,7 +89,7 @@ seance install-hook
 
 ```
 Session opened with version 1 (1dc15545).
-Receipt: http://localhost:8792/s/MsM0N3lUt6oZRuRhAZTp_w
+Receipt: http://localhost:8793/s/MsM0N3lUt6oZRuRhAZTp_w
 Pairing code: PAKW-6G8X (works once, for 30 minutes)
 Give the receipt link and the pairing code to the reviewer.
 pre-push hook written to /tmp/seance-demo/author/.git/hooks/pre-push.
@@ -121,7 +127,7 @@ Output tail:
 expected hello-world, got hello-world-
 ```
 
-`seance run` exits 0 when it records a failing run. The record is its result. `seance approve` is refused now: the relay accepts an approval only for the latest version, after a passing run.
+`seance run` exits 0 when it records a failing run. The record is its result. `seance approve` is refused now: the relay accepts an approval only for the latest version, after a passing run. In the author terminal, `seance status` shows the same output under "Output reported by the reviewer's machine", so the author sees the input that broke the change.
 
 ### Author terminal: fix and share again
 
@@ -138,6 +144,8 @@ seance share --hash "$HASH" --requirement "slugify('Hello, World!') returns 'hel
 ```
 
 ```
+Preview. Nothing was sent.
+...
 Version 2 (d9df648c) shared.
 Ask the reviewer to fetch it and run their command again.
 ```
@@ -195,7 +203,7 @@ npm start                                    # http://localhost:8787; PORT chang
 export SEANCE_RELAY=http://localhost:8787    # in the author terminal, before `seance share`
 ```
 
-The reviewer needs no setting, because the link carries the relay address. For a relay that other people reach, set `SEANCE_PUBLIC_URL` to its address (otherwise links say `http://localhost:<port>`) and, behind one proxy such as Render's, `SEANCE_TRUST_PROXY=1`. The relay also reads `SEANCE_SESSION_TTL_HOURS` (default 72). `render.yaml` deploys it as a Render web service.
+The reviewer needs no setting, because the link carries the relay address. For a relay that other people reach, set `SEANCE_PUBLIC_URL` to its address (otherwise links say `http://localhost:<port>`) and, behind one proxy such as Render's, `SEANCE_TRUST_PROXY=1`. The relay also reads `SEANCE_SESSION_TTL_HOURS` (default 72). `render.yaml` deploys it as a Render web service and sets both values. A fork must change `SEANCE_PUBLIC_URL` in `render.yaml` to its own address, or its receipt links point at this project's relay.
 
 ## Use it with Kiro
 
@@ -203,8 +211,8 @@ Build first (`npm run build`), because Kiro starts the built files.
 
 - **MCP server.** `.kiro/settings/mcp.json` registers `seance-mcp`, started as `node dist/mcp.js`. The path is relative, so open Kiro with the author clone as the workspace. Author tools: `preview`, `share`, `check`, `status`. To use a relay on your machine, add `"env": { "SEANCE_RELAY": "http://localhost:8787" }` to the server entry.
 - **Do not auto-approve `share`.** It is the one tool that sends the change off the machine. Its description tells the agent to show the preview and wait for an explicit yes. Keep it out of `autoApprove` and do not trust it, so Kiro asks you as well. `preview` returns the files, line counts and hash, not the diff. Run `seance preview` in a terminal to read the diff itself.
-- **Agent.** `.kiro/agents/seance-author.md` is the `seance-author` agent: preview, show the author the hash and summary, wait for a yes, share, report the link and pairing code, and never push when the gate refuses. Kiro CLI 3.8.2 does not list markdown agent files. If yours does not load it, the same boundary rules still apply, because `.kiro/steering/share-boundary.md` is set to always load.
-- **Hook.** `.kiro/hooks/push-gate.json` runs `.kiro/hooks/push-gate.sh` before every `execute_bash` call. The script reads the event on standard input and lets the call through unless the command is a `git push`. For a push it runs `node dist/cli.js check`. If that exits non-zero, the script exits 2, Kiro denies the call, and the gate's message goes to the agent. An unreadable event, a missing `node` or a missing `dist/cli.js` also denies the call. The script reads the command as words, so it does not see a push hidden behind a git alias or a script.
+- **Agent.** `.kiro/agents/seance-author.md` is the `seance-author` agent: preview, show the author the hash and summary, wait for a yes, share, report the link and pairing code, and never push when the gate refuses. Start it with `kiro-cli chat --v3 --agent seance-author` in the author clone. `kiro-cli agent list` does not list it, but the command above loads it.
+- **Hook.** `.kiro/hooks/push-gate.json` runs `.kiro/hooks/push-gate.sh` before every `execute_bash` call. The script reads the event on standard input and lets the call through unless the command is a `git push`. For a push it runs `node dist/cli.js check`. If that exits 0, the script prints the gate's one-line result, such as `Push allowed. Approval covers d9df648c.`, on standard error and lets the push through. If it exits non-zero, the script exits 2, Kiro denies the call, and the gate's message goes to the agent. An unreadable event, a missing `node` or a missing `dist/cli.js` also denies the call. The script reads the command as words, so it does not see a push hidden behind a git alias or a script.
 - **Git hook.** `seance install-hook` writes `.git/hooks/pre-push`, which runs `seance check`. It refuses to replace an existing `pre-push` unless you pass `--force`.
 
 ### Use it from another agent
@@ -221,12 +229,12 @@ Build first (`npm run build`), because Kiro starts the built files.
 
 **Status** is one pure function of the session's records, checked in this order:
 
-1. **Void**: an approval exists, and either the latest version is not covered or the latest gate check named a hash that no approval covers.
+1. **Void**: an approval exists, and either the latest version is not covered or the latest gate check recorded after the newest approval named a hash that no approval covers.
 2. **Approved**: an approval covers the latest version.
 3. **Fails**: the newest run of some command on the latest version has a non-zero exit code.
 4. **Waiting**: anything else.
 
-A gate check that was refused stays the latest check until the author runs `seance check` again. After a refused check, a new approval shows Void until the next check passes.
+Only gate checks that the session recorded after the newest approval count, in the order the relay recorded them. A check refused before anything was approved does not turn a later approval Void. A check refused after the approval shows Void until the next check passes.
 
 **Rules the relay enforces.** An approval is accepted only for the latest version, after a passing run, with no failing command left unresolved. A version whose hash equals an existing version is refused. Each session has one author token and one reviewer token. Only the reviewer posts runs and approvals. Only the author adds versions and gate checks. A token for the wrong role gets the same answer as an unknown session. Refusals that concern a known session, such as a reused pairing code or an approval for an old version, are rows on the timeline.
 

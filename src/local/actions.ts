@@ -45,7 +45,12 @@ export interface RunSummary {
   command: string;
   exitCode: number;
   pass: boolean;
+  /** The last STATUS_TAIL_CHARS of output, for the failing runs `status` shows; otherwise null. */
+  outputTail: string | null;
 }
+
+/** How much of a failing run's output `status` prints. */
+export const STATUS_TAIL_CHARS = 1_500;
 
 export type ActionResult =
   | { kind: "preview"; base: string; fileCount: number; added: number; removed: number; hash: string; shortHash: string; diff: string; files: FileSummary[] }
@@ -79,7 +84,7 @@ function unwrap<T>(reply: RelayReply<T>): T {
   if (reply.kind === "unreachable") {
     throw new LocalRefusal(
       `Could not reach the relay at ${reply.relay}.`,
-      "Check the relay address (--relay or SEANCE_RELAY) and your connection, then try again.",
+      `${relay.WAKING_UP} If it still fails, check the relay address (--relay or SEANCE_RELAY) and your connection.`,
     );
   }
   throw new LocalRefusal(reply.reason, reply.next);
@@ -433,10 +438,22 @@ export function status(ctx: ActionContext): Promise<ActionResult> {
     }
     const view = unwrap(await relay.readSession(relayFor(ctx, file), file.sessionId));
     const runs: RunSummary[] = [];
+    const tails: string[] = [];
     for (const row of view.timeline) {
       if ((row.kind === "run_failed" || row.kind === "run_passed") && row.command !== undefined && row.exitCode !== undefined) {
-        runs.push({ versionNumber: row.versionNumber, shortHash: row.shortHash, command: row.command, exitCode: row.exitCode, pass: row.kind === "run_passed" });
+        runs.push({ versionNumber: row.versionNumber, shortHash: row.shortHash, command: row.command, exitCode: row.exitCode, pass: row.kind === "run_passed", outputTail: null });
+        tails.push(row.outputTail ?? "");
       }
+    }
+    // The author needs the input that broke the change: the output of every failing run on the
+    // latest version, or, while the latest has no runs yet, of the newest failing run before it.
+    const latestNumber = Math.max(0, ...view.versions.map((version) => version.number));
+    const failing = runs.flatMap((entry, index) => (entry.pass ? [] : [index]));
+    const latestHasRuns = runs.some((entry) => entry.versionNumber === latestNumber);
+    const shown = latestHasRuns ? failing.filter((index) => runs[index]?.versionNumber === latestNumber) : failing.slice(-1);
+    for (const index of shown) {
+      const entry = runs[index];
+      if (entry !== undefined) entry.outputTail = (tails[index] ?? "").slice(-STATUS_TAIL_CHARS);
     }
     return {
       kind: "status",

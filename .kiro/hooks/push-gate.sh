@@ -2,13 +2,14 @@
 # Push gate for Kiro: a PreToolUse hook that refuses `git push` unless `seance check` passes.
 #
 # Input:  one JSON event on standard input (Kiro PreToolUse).
-# Output: exit 0 lets the tool call through.
+# Output: exit 0 lets the tool call through (for a push, with the gate's result on standard error).
 #         exit 2 denies it; the text on standard error is shown to the agent.
 #
 # What it does:
 #   - Not a shell call, or a shell command without `git push` as a command: exit 0.
 #   - Otherwise runs the gate from the repository root and passes the result on:
-#     the gate exits 0 -> exit 0; anything else -> exit 2 with the gate's own message.
+#     the gate exits 0 -> exit 0 with the gate's one-line result on standard error;
+#     anything else -> exit 2 with the gate's own message. A call that is not a push prints nothing.
 #   - Malformed input, a missing `node`, or a missing build also deny, with the next step.
 #
 # Environment:
@@ -127,6 +128,11 @@ output=$("${gate[@]}" 2>&1 </dev/null)
 code=$?
 
 if [ "$code" -eq 0 ]; then
+  # Say why the push may go ahead, so the agent and the terminal can show it.
+  if [ -z "$output" ]; then
+    output="Push allowed. seance check exited 0."
+  fi
+  printf '%s\n' "$output" >&2
   exit 0
 fi
 

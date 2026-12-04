@@ -1,6 +1,6 @@
 import { shortHash } from "../../web/hash.js";
 import { isCovered } from "./coverage.ts";
-import { deriveStatus, failingCommandOnLatest, latestVersion } from "./status.ts";
+import { checkAfterNewestApproval, deriveStatus, failingCommandOnLatest, latestVersion } from "./status.ts";
 import type { DerivedStatus, Session, SessionView } from "./types.ts";
 
 const HUNK_HEADER = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/;
@@ -51,10 +51,13 @@ function coveredVersion(session: Session): SessionView["coveredVersion"] {
   return version === undefined ? null : { number: version.number, shortHash: shortHash(version.hash) };
 }
 
-/** The hash the author is pushing when the status is void: an uncovered gate check first, else the latest version. */
+/**
+ * The hash the author is pushing when the status is void: an uncovered gate check
+ * recorded after the newest approval first, else the latest version.
+ */
 function pushingHash(session: Session): string | null {
-  const check = session.gateChecks.at(-1);
-  if (check !== undefined && !isCovered(session, check.hash)) return check.hash;
+  const check = checkAfterNewestApproval(session);
+  if (check !== null && !isCovered(session, check)) return check;
   return latestVersion(session)?.hash ?? null;
 }
 

@@ -76,7 +76,7 @@ MCP server from a checkout of this repository; the relay is the only shared mach
   event: nothing stores or invalidates it.
 - Status is computed from the session's records by one pure function, in this order:
   **Void**: an approval exists and either the latest version is not covered or the latest gate check
-  named a hash no approval covers. **Approved**: an approval covers the latest version. **Fails**: the
+  recorded after the newest approval named a hash no approval covers. **Approved**: an approval covers the latest version. **Fails**: the
   newest run of some command on the latest version has a non-zero exit code. **Waiting**: anything else.
 - The CLI uses the same four words, plus "Approval covers version 2 (3f9a1c2b)".
 - Adding a version whose hash equals an existing version is refused: nothing changed.

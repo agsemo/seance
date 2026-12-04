@@ -93,7 +93,7 @@ Constraints that apply to every requirement:
 3. THE Core SHALL compute `isCovered(session, hash)` as true if and only if the Session contains an Approval whose Change_Hash equals `hash` exactly.
 4. THE Core SHALL store no field that marks an Approval as invalid and no stored "approved" state on a Session or Version.
 5. THE Core SHALL compute the Derived_Status from the Session on every read and SHALL store no status value.
-6. WHEN at least one Approval exists and either the Latest_Version's Change_Hash is not Covered or the most recent Gate_Check reported a Change_Hash that is not Covered, THE Core SHALL derive the status `void`.
+6. WHEN at least one Approval exists and either the Latest_Version's Change_Hash is not Covered or the most recent Gate_Check recorded after the newest Approval reported a Change_Hash that is not Covered, THE Core SHALL derive the status `void`. "After" is the order in which the Session recorded the Gate_Check and the Approval, not a comparison of their times; a Gate_Check recorded before the newest Approval does not count.
 7. WHEN the status is not `void` and the Latest_Version's Change_Hash is Covered and no Gate_Check recorded after that Approval reported a Change_Hash that is not Covered, THE Core SHALL derive the status `approved`.
 8. WHEN the status is neither `void` nor `approved` and the Latest_Version has a failing Run_Record for a command with no later passing Run_Record of the same command on the Latest_Version, THE Core SHALL derive the status `fails`.
 9. WHEN the status is neither `void`, `approved` nor `fails`, THE Core SHALL derive the status `waiting`, which includes a Latest_Version with no Run_Records and a Latest_Version whose Run_Records all pass but that has no Approval.

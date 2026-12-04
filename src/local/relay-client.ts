@@ -4,6 +4,9 @@ import type { SessionFile } from "./session-file.ts";
 /** The production relay. Used when no `--relay`, `SEANCE_RELAY` or session file names one. */
 const DEFAULT_RELAY_ADDRESS = "https://seance-relay.onrender.com";
 
+/** Added to every "could not reach the relay" message: the hosted relay sleeps when idle. */
+export const WAKING_UP = "The relay may be waking up after a quiet period; try again in a minute.";
+
 /** Timeout for `check`, which must fail closed quickly. */
 const CHECK_TIMEOUT_MS = 5_000;
 const DEFAULT_TIMEOUT_MS = 15_000;

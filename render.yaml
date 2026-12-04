@@ -6,3 +6,8 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
+    envVars:
+      - key: SEANCE_PUBLIC_URL
+        value: https://seance-relay.onrender.com
+      - key: SEANCE_TRUST_PROXY
+        value: "1"

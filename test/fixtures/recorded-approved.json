@@ -1,0 +1,101 @@
+{
+  "id": "fixture-approved-recording",
+  "status": "approved",
+  "statusSentence": "Approved. Covers version 2 (e1a05b7d).",
+  "authorAgent": "Kiro",
+  "reviewerAgent": "Claude Code",
+  "shared": {
+    "fileCount": 1,
+    "addedLines": 3,
+    "removedLines": 0
+  },
+  "versions": [
+    {
+      "number": 1,
+      "base": "33d2e0d5bf324a4752b15f3d7d8e8679f4497c47",
+      "shortHash": "1072964f",
+      "hash": "1072964fdc8e5e999f11f71024b28d24055990cc6023ada10c2c855a4433f0bd",
+      "requirement": "slugify('Hello, World!') returns 'hello-world'",
+      "diff": "diff --git a/demo/slugify.js b/demo/slugify.js\nnew file mode 100644\nindex 0000000000000000000000000000000000000000..3c1d8a4f0b2e9d7c6a5b4f3e2d1c0b9a8f7e6d5c\n--- /dev/null\n+++ b/demo/slugify.js\n@@ -0,0 +1,3 @@\n+export function slugify(text) {\n+  return text.toLowerCase().replace(/[^a-z0-9]+/g, \"-\");\n+}\n",
+      "createdAt": 1796392930000
+    },
+    {
+      "number": 2,
+      "base": "33d2e0d5bf324a4752b15f3d7d8e8679f4497c47",
+      "shortHash": "e1a05b7d",
+      "hash": "e1a05b7dd79ec72eb3223ab2b91eca434b94552a2e7f230d29667b737086f2b7",
+      "requirement": "slugify('Hello, World!') returns 'hello-world'",
+      "diff": "diff --git a/demo/slugify.js b/demo/slugify.js\nnew file mode 100644\nindex 0000000000000000000000000000000000000000..9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d\n--- /dev/null\n+++ b/demo/slugify.js\n@@ -0,0 +1,3 @@\n+export function slugify(text) {\n+  return text.toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-+|-+$/g, \"\");\n+}\n",
+      "createdAt": 1796393340000
+    }
+  ],
+  "coveredVersion": {
+    "number": 2,
+    "shortHash": "e1a05b7d"
+  },
+  "timeline": [
+    {
+      "kind": "version_shared",
+      "versionNumber": 1,
+      "shortHash": "1072964f",
+      "at": 1796392930000,
+      "detail": "Version 1 shared by the author."
+    },
+    {
+      "kind": "reviewer_joined",
+      "versionNumber": 1,
+      "shortHash": "1072964f",
+      "at": 1796393025000,
+      "detail": "The reviewer joined."
+    },
+    {
+      "kind": "run_failed",
+      "versionNumber": 1,
+      "shortHash": "1072964f",
+      "at": 1796393090000,
+      "detail": "The command failed on version 1 with exit code 1.",
+      "command": "node --input-type=module -e 'import { slugify } from \"./demo/slugify.js\"; const got = slugify(\"Hello, World!\"); if (got !== \"hello-world\") { console.error(\"expected hello-world, got \" + got); process.exit(1); }'",
+      "exitCode": 1,
+      "outputTail": "expected hello-world, got hello-world-\n"
+    },
+    {
+      "kind": "version_shared",
+      "versionNumber": 2,
+      "shortHash": "e1a05b7d",
+      "at": 1796393340000,
+      "detail": "Version 2 shared by the author."
+    },
+    {
+      "kind": "run_passed",
+      "versionNumber": 2,
+      "shortHash": "e1a05b7d",
+      "at": 1796393400000,
+      "detail": "The command passed on version 2.",
+      "command": "node --input-type=module -e 'import { slugify } from \"./demo/slugify.js\"; const got = slugify(\"Hello, World!\"); if (got !== \"hello-world\") { console.error(\"expected hello-world, got \" + got); process.exit(1); }'",
+      "exitCode": 0,
+      "outputTail": ""
+    },
+    {
+      "kind": "approved",
+      "versionNumber": 2,
+      "shortHash": "e1a05b7d",
+      "at": 1796393450000,
+      "detail": "Version 2 approved by the reviewer."
+    },
+    {
+      "kind": "check_refused",
+      "versionNumber": null,
+      "shortHash": "a3ceddec",
+      "at": 1796393570000,
+      "detail": "Push check refused: no approval covers this code."
+    },
+    {
+      "kind": "check_allowed",
+      "versionNumber": 2,
+      "shortHash": "e1a05b7d",
+      "at": 1796393690000,
+      "detail": "Push check allowed: an approval covers this code."
+    }
+  ],
+  "version": "1.0.0"
+}

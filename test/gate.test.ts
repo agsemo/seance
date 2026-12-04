@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { HOOK_MARKER, preview, share } from "../src/local/actions.ts";
+import { HOOK_MARKER, preview, share, status } from "../src/local/actions.ts";
 import type { ActionContext } from "../src/local/actions.ts";
 import { TEST_GIT_ENV, makeRepo, tempDir } from "./helpers/git-repo.ts";
 import type { TempRepo } from "./helpers/git-repo.ts";
@@ -139,8 +139,20 @@ describe("seance check", () => {
     assert.equal(run.code, 2);
     assert.equal(
       run.stderr,
-      `Push blocked. The relay at ${deadRelay} could not be reached.\nNext: check your connection and the relay address, then try again. The gate fails closed.\n`,
+      `Push blocked. The relay at ${deadRelay} could not be reached.\nThe relay may be waking up after a quiet period; try again in a minute.\nNext: if it still fails, check your connection and the relay address. The gate fails closed.\n`,
     );
+  });
+
+  test("the other actions also say the relay may be waking up", async () => {
+    const { repo } = authorRepo("asleep");
+    const hash = await previewedHash(repo);
+    assert.equal((await share(ctx(repo.dir), { hash, requirement: "LIMIT is one." })).kind, "shared_opened");
+    const result = await status(ctx(repo.dir, deadRelay));
+    assert.deepEqual(result, {
+      kind: "refusal",
+      reason: `Could not reach the relay at ${deadRelay}.`,
+      next: "The relay may be waking up after a quiet period; try again in a minute. If it still fails, check the relay address (--relay or SEANCE_RELAY) and your connection.",
+    });
   });
 
   test("exits 1 when the relay does not know the session", async () => {

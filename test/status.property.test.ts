@@ -21,13 +21,17 @@ function referenceStatus(session: Session): DerivedStatus {
   const covered = (hash: string): boolean => approvedHashes.includes(hash);
   const anyApproval = approvedHashes.length > 0;
   const latestCovered = covered(latestHash);
-  const lastCheck = session.gateChecks[session.gateChecks.length - 1];
-  const recentCheckUncovered = lastCheck !== undefined && !covered(lastCheck.hash);
+  // Only gate checks the session recorded after the newest approval count, by
+  // their place in the event list, never by their times.
+  const approvedAt = session.events.map((event) => event.kind).lastIndexOf("approved");
+  const checksAfter = session.events.slice(approvedAt + 1).filter((event) => event.kind === "check_allowed" || event.kind === "check_refused");
+  const lastCheck = checksAfter[checksAfter.length - 1];
+  const recentCheckUncovered = approvedAt >= 0 && lastCheck !== undefined && lastCheck.hash !== null && !covered(lastCheck.hash);
 
   // Row 1.
   if (anyApproval && (!latestCovered || recentCheckUncovered)) return "void";
-  // Row 2. The most recent gate check is the one that counts: a refused check
-  // followed by an allowed one for covered code is approved again.
+  // Row 2. The most recent gate check after the approval is the one that counts:
+  // a refused check followed by an allowed one for covered code is approved again.
   if (latestCovered && !recentCheckUncovered) return "approved";
   // Row 3: a failing run on the latest version with no later pass of the same command there.
   const onLatest = session.runs.filter((run) => run.hash === latestHash);
@@ -95,8 +99,8 @@ test("status walks through a full review round", () => {
     [run(B, 0, "npm run lint"), "waiting"],
     [run(B, 2), "fails"],
     [run(B, 0), "waiting"],
-    // The most recent gate check was refused for A, which no approval covers.
-    [approve(B), "void"],
+    // The refused check for A came before the approval, so it does not count.
+    [approve(B), "approved"],
     [check(B), "approved"],
     [check(C), "void"],
     [check(B), "approved"],
@@ -116,12 +120,37 @@ test("an approval of old code turns the status void, even before any gate check"
   ]);
 });
 
-test("a gate check refused before the first approval turns void once an approval exists", () => {
+test("a check refused before anything was approved does not turn a fresh approval void", () => {
   play([
     [add(A), "waiting"],
-    [check(C), "waiting"],
+    [check(A), "waiting"],
     [run(A, 0), "waiting"],
-    [approve(A), "void"],
+    [approve(A), "approved"],
     [check(A), "approved"],
   ]);
+});
+
+test("a refused check after the approval is void until a later check passes", () => {
+  play([
+    [add(A), "waiting"],
+    [run(A, 0), "waiting"],
+    [approve(A), "approved"],
+    [check(C), "void"],
+    [run(A, 0), "void"],
+    [check(A), "approved"],
+  ]);
+});
+
+test("a check and an approval at the same time are ordered by when the session recorded them", () => {
+  const steps: Action[] = [add(A), run(A, 0), check(C), approve(A)];
+  let session = emptySession("ABCD2345", 0);
+  for (const action of steps) {
+    const result = reduce(session, action, 5000);
+    assert.ok(result.ok);
+    session = result.session;
+  }
+  assert.equal(deriveStatus(session), "approved");
+  const refused = reduce(session, check(C), 5000);
+  assert.ok(refused.ok);
+  assert.equal(deriveStatus(refused.session), "void");
 });

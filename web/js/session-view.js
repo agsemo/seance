@@ -123,10 +123,30 @@ function shared(model, keyPrefix, tag) {
 }
 
 /**
+ * Whether a run row's output tail starts open: a failed run shows the input that broke the change,
+ * a passing run stays closed. Applies only to rows the reader has not seen yet (see swapSession).
+ * @param {RowModel} row
+ * @returns {boolean}
+ */
+export function outputOpenByDefault(row) {
+  return row.kind === "run_failed";
+}
+
+/**
  * @param {RowModel} row
  * @param {string} key
  */
 function timelineRow(row, key) {
+  const output =
+    row.run === null || row.run.outputTail === ""
+      ? null
+      : el(
+          "details",
+          { class: "row__output", attrs: { "data-key": key } },
+          el("summary", {}, "Output tail"),
+          el("pre", { class: "output", attrs: { tabindex: "0", "aria-label": "Output tail" } }, el("code", {}, row.run.outputTail)),
+        );
+  if (output !== null) output.open = outputOpenByDefault(row);
   const run =
     row.run === null
       ? null
@@ -140,14 +160,7 @@ function timelineRow(row, key) {
             el("div", {}, el("dt", {}, "Command"), el("dd", {}, el("code", {}, row.run.command))),
             el("div", {}, el("dt", {}, "Exit code"), el("dd", {}, el("code", {}, row.run.exitCode === null ? "not reported" : String(row.run.exitCode)))),
           ),
-          row.run.outputTail === ""
-            ? null
-            : el(
-                "details",
-                { class: "row__output", attrs: { "data-key": key } },
-                el("summary", {}, "Output tail"),
-                el("pre", { class: "output", attrs: { tabindex: "0", "aria-label": "Output tail" } }, el("code", {}, row.run.outputTail)),
-              ),
+          output,
         );
   return el(
     "li",

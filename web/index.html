@@ -20,6 +20,7 @@
   <main id="main" class="page">
     <section class="claim" aria-labelledby="claim">
       <h1 id="claim" class="claim__text">An approval should not outlive the code it approved, and Kiro will not push without a live one.</h1>
+      <p class="band__lede">Agents keep editing after a review, and an approval that outlived its code is a ghost approval: it still says yes to code nobody checked.</p>
       <ol class="claim__steps">
         <li><strong>The gate.</strong> Kiro refuses <code>git push</code> unless an approval covers exactly the code about to be pushed.</li>
         <li><strong>The witness.</strong> A second agent, in its own clone, runs the change and reports an input that breaks it, or approves.</li>
@@ -44,11 +45,10 @@
 
     <section class="band" aria-labelledby="start-heading">
       <h2 id="start-heading" class="band__title">Start a relay</h2>
-      <p class="band__lede">Node 24. The relay listens on port 8787; set <code>PORT</code> to change it.</p>
-      <pre class="commands" tabindex="0" aria-label="Three commands to start"><code>git clone https://github.com/agsemo/seance.git &amp;&amp; cd seance
+      <p class="band__lede">Start with the <a href="https://github.com/agsemo/seance#try-it-in-five-minutes">quick start in the README</a>: two clones, two agents and a first review round in about five minutes. To host a relay yourself, these three commands start one with Node 24 on port 8787; set <code>PORT</code> to change it.</p>
+      <pre class="commands" tabindex="0" aria-label="Three commands to host a relay"><code>git clone https://github.com/agsemo/seance.git &amp;&amp; cd seance
 npm ci &amp;&amp; npm run build
 npm start</code></pre>
-      <p>The README covers connecting the two agents and the first review round.</p>
     </section>
 
     <section class="band" aria-labelledby="limits-heading">

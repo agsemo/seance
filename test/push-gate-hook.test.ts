@@ -80,6 +80,8 @@ describe("push gate hook: calls it lets through", () => {
       const result = runHook(shellEvent(command), gate);
       assert.equal(result.status, 0);
       assert.equal(existsSync(gate.marker), false, "the gate must not run");
+      assert.equal(result.stdout, "", "a call that is not a push prints nothing");
+      assert.equal(result.stderr, "", "a call that is not a push prints nothing");
     });
   }
 });
@@ -113,11 +115,19 @@ describe("push gate hook: calls it sends to the gate", () => {
     });
   }
 
-  test("an approval covers the code: allowed", () => {
-    const gate = makeStub(0, "Approval covers version 2 (3f9a1c2b)");
+  test("an approval covers the code: allowed, and the gate's result is on standard error", () => {
+    const gate = makeStub(0, "Push allowed. Approval covers 3f9a1c2b.");
     const result = runHook(shellEvent("git push origin main"), gate);
     assert.equal(result.status, 0);
-    assert.equal(result.stderr, "");
+    assert.equal(result.stderr, "Push allowed. Approval covers 3f9a1c2b.\n");
+    assert.equal(result.stdout, "");
+  });
+
+  test("a gate that allows without a message still says the push was allowed", () => {
+    const gate = makeStub(0, "");
+    const result = runHook(shellEvent("git push"), gate);
+    assert.equal(result.status, 0);
+    assert.match(result.stderr, /^Push allowed\./);
   });
 
   test("no approval covers the code: denied with the gate's message", () => {

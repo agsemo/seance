@@ -158,6 +158,22 @@ test("waiting and fails sentences name the latest version", () => {
   );
 });
 
+test("a check refused before the approval leaves the page Approved, naming no stale hash", () => {
+  const session = build([
+    add(V1),
+    { type: "post_gate_check", role: "author", hash: V1 },
+    run(V1, 0, ""),
+    { type: "post_approval", role: "reviewer", hash: V1, note: null },
+  ]);
+  const view = toPublicView(session, "1.0.0");
+  assert.equal(view.status, "approved");
+  assert.equal(view.statusSentence, "Approved. Covers version 1 (aaaaaaaa).");
+  assert.deepEqual(
+    view.timeline.map((row) => row.kind),
+    ["version_shared", "check_refused", "run_passed", "approved"],
+  );
+});
+
 test("the void sentence lengthens short hashes that would otherwise look equal", () => {
   const session = build([add(V1), run(V1, 0, ""), { type: "post_approval", role: "reviewer", hash: V1, note: null }]);
   const twin = `${"a".repeat(10)}${"f".repeat(54)}`;

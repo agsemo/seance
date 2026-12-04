@@ -1,6 +1,7 @@
 // The landing page: the recorded session, rendered with the receipt's component, and the edit box.
 
 import { changeHash } from "../hash.js";
+import { recordedApproval } from "./approved-version.js";
 import { mountEditBox, SAMPLE } from "./edit-box.js";
 import { el, replaceChildren } from "./dom.js";
 import { renderSession } from "./session-view.js";
@@ -50,24 +51,6 @@ async function sampleApproval() {
     hash,
     source:
       "Sample: this short diff was written for this box and is not from a recording. Its approval is a sample, computed in this browser when the page loaded.",
-  };
-}
-
-/**
- * The approved version of a recorded session, or null if none is covered.
- * @param {SessionView} view
- * @returns {Approved | null}
- */
-function recordedApproval(view) {
-  const covered = view.coveredVersion;
-  if (covered === null) return null;
-  const version = view.versions.find((v) => v.number === covered.number);
-  if (version === undefined) return null;
-  return {
-    base: version.base,
-    diff: version.diff,
-    hash: version.hash,
-    source: `The diff of version ${version.number} of the recorded session above, which the reviewer approved.`,
   };
 }
 

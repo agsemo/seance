@@ -50,6 +50,6 @@ the code about to be pushed, the hook refuses the call and shows you a message w
 
 - Do not run the push again, and do not look for another way to push. Report both short hashes and
   the next step the message names, then stop.
-- Never use `--no-verify`. Never edit or delete `.seance/session.json`. Never run `seance end`, and
-  never edit `.kiro/hooks/` or the git hooks, unless the author asks for that exact action.
+- Never use `--no-verify`. Never edit or delete `.seance/session.json`, and never edit
+  `.kiro/hooks/` or the git hooks, unless the author asks for that exact action.
 - A refusal is a result, not an obstacle. Tell the author what the gate said.

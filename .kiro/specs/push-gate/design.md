@@ -631,12 +631,12 @@ The feature's testable logic is concentrated in the Hash_Module (R1) and the pur
 
 ## Derived status truth table
 
-Evaluated top to bottom; the first matching row wins. `A` = at least one Approval exists. `latestCovered` = `isCovered(session, latestVersion.hash)`. `recentCheckUncovered` = the most recent Gate_Check reported a hash that is not covered. `unresolvedFail` = the latest Version has a failing Run_Record for a command with no later passing Run_Record of that command on the latest Version.
+Evaluated top to bottom; the first matching row wins. `A` = at least one Approval exists. `latestCovered` = `isCovered(session, latestVersion.hash)`. `recentCheckUncovered` = the most recent Gate_Check recorded after the newest Approval reported a hash that is not covered. "After" is decided by the order of the session's events (the `approved` event and the `check_allowed`/`check_refused` events), never by comparing `createdAt` values, which may be equal; a Gate_Check recorded before the newest Approval does not count. `unresolvedFail` = the latest Version has a failing Run_Record for a command with no later passing Run_Record of that command on the latest Version.
 
 | Order | Condition | Status |
 |---|---|---|
 | 1 | `A` AND (`NOT latestCovered` OR `recentCheckUncovered`) | `void` |
-| 2 | `latestCovered` AND no Gate_Check after that Approval reported an uncovered hash | `approved` |
+| 2 | `latestCovered` AND NOT `recentCheckUncovered` (no Gate_Check after the newest Approval, or the most recent one after it was covered) | `approved` |
 | 3 | `unresolvedFail` | `fails` |
 | 4 | otherwise (incl. no runs, or all runs pass but no approval) | `waiting` |
 
@@ -691,7 +691,7 @@ The three track owners (relay, local, pages) write to disjoint directories, so t
 
 ## Kiro kit, agent prompt, and share-boundary enforcement
 
-**Push_Gate_Hook** (`.kiro/hooks/push-gate.json`): a `PreToolUse` hook matching the shell tool that runs `.kiro/hooks/push-gate.sh`. The script reads the event JSON from stdin, inspects `tool_input.command`; if it does not contain `git push`, it exits 0 (allow). If it does, it runs `seance check`; if `seance check` exits non-zero, the script exits 2 to block the tool call and writes the gate's message (both short hashes and the next step) to stderr so the agent sees it. Only `git push` is gated; everything else passes.
+**Push_Gate_Hook** (`.kiro/hooks/push-gate.json`): a `PreToolUse` hook matching the shell tool that runs `.kiro/hooks/push-gate.sh`. The script reads the event JSON from stdin, inspects `tool_input.command`; if it does not contain `git push`, it exits 0 (allow). If it does, it runs `seance check`; if `seance check` exits non-zero, the script exits 2 to block the tool call and writes the gate's message (both short hashes and the next step) to stderr so the agent sees it. If `seance check` exits 0, the script writes the gate's one-line result (for example `Push allowed. Approval covers <short>.`) to stderr and exits 0, so the agent can show why the push was allowed. A call that is not a push prints nothing. Only `git push` is gated; everything else passes.
 
 **Pre_Push_Hook** (written by `seance install-hook`): a git `pre-push` hook that runs `seance check` and refuses the push on a non-zero exit, as the second line of defence for pushes attempted outside Kiro. `install-hook` refuses to overwrite a hook it did not write unless `--force` is given.
 
@@ -703,7 +703,7 @@ The three track owners (relay, local, pages) write to disjoint directories, so t
 
 Each Interpretation Note from `requirements.md` is confirmed or replaced here, plus the gaps this prompt flagged.
 
-1. **Status precedence (R2.6–R2.9).** Confirmed. Status is evaluated in the order `void` → `approved` → `fails` → `waiting`, with `waiting` as the fallback. See the truth table.
+1. **Status precedence (R2.6–R2.9).** Confirmed. Status is evaluated in the order `void` → `approved` → `fails` → `waiting`, with `waiting` as the fallback. See the truth table. A Gate_Check counts towards `void` only when the session recorded it after the newest Approval, so a check refused before anything was approved does not turn a fresh approval `void` (R2.6 and R2.7 now say the same thing).
 2. **Base resolution order (R3.3).** Confirmed: `--base <ref>`, then the Base in the Session_File, then `git merge-base HEAD main`, first present wins. The Session_File base comes before the merge base so `preview`, `share` and `check` compare the same range.
 3. **Relay address resolution (R3.2).** Confirmed: `--relay`, then `SEANCE_RELAY`, then the Session_File, then the Default_Relay_Address. The Default_Relay_Address is `https://seance-relay.onrender.com`, the deployed relay.
 4. **Join branch (R3.19).** Replaced the steering's "detached HEAD" wording: `join`/`fetch` create a new local branch `seance/<shortHash>` at the Base (via `git checkout -B`), then `git apply` the diff. The name is fixed as `seance/<shortHash>`.
