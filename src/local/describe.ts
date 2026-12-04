@@ -109,7 +109,11 @@ export function describe(result: ActionResult, audience: Audience): string[] {
         "Next: if it still fails, check your connection and the relay address. The gate fails closed.",
       ];
     case "hook_installed":
-      return [`pre-push hook written to ${result.path}.`, "git push now runs seance check first."];
+      return [
+        `pre-push hook written to ${result.path}.`,
+        "git push now runs seance check first.",
+        "Approval is required during an author session. To start one, run seance preview and share the reviewed diff with seance share.",
+      ];
     case "refusal":
       return [result.reason, result.next];
   }

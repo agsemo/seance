@@ -96,7 +96,10 @@ Pairing code: PAKW-6G8X (works once, for 30 minutes)
 Give the receipt link and the pairing code to the reviewer.
 pre-push hook written to /tmp/seance-demo/author/.git/hooks/pre-push.
 git push now runs seance check first.
+Approval is required during an author session. To start one, run seance preview and share the reviewed diff with seance share.
 ```
+
+If you install the hook before your first share, `seance check` reports that the gate is inactive and push can proceed. Once you share, a push from the current branch needs approval for its committed change.
 
 Open the receipt link in a browser to follow the session. The page updates every 2 seconds.
 

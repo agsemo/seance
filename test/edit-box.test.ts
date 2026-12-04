@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { changeHash, shortHash } from "../web/hash.js";
 import { mountEditBox, SAMPLE } from "../web/js/edit-box.js";
-import { installFakeDom, settle } from "./helpers/fake-dom.ts";
+import { installFakeDom } from "./helpers/fake-dom.ts";
 import type { FakeElement } from "./helpers/fake-dom.ts";
 
 let restore: () => void;
@@ -20,7 +20,7 @@ function hashes(root: FakeElement): string[] {
   return root.descendants().filter((node) => node.tagName === "CODE").map((node) => node.textContent);
 }
 
-test("an approved diff with CR and CRLF line ends shows Approved until the reader edits it, and again after Reset", async () => {
+test("an approved diff with CR and CRLF line ends shows Approved until the reader edits it, and again after Reset", async (t) => {
   const diff = SAMPLE.diff.replace("\n", "\r\n").replace("stranger", "stranger\r");
   assert.ok(diff.includes("\r\n") && diff.includes("\r\""));
   const hash = await changeHash(SAMPLE.base, new TextEncoder().encode(diff));
@@ -35,8 +35,7 @@ test("an approved diff with CR and CRLF line ends shows Approved until the reade
 
   textarea.value = textarea.value.replace("stranger", "Stranger");
   textarea.dispatch("input");
-  await settle();
-  assert.equal(stampWord(root), "Void");
+  await t.waitFor(() => assert.equal(stampWord(root), "Void"));
   const [covered, current] = hashes(root);
   assert.equal(covered, shortHash(hash));
   assert.notEqual(current, shortHash(hash));
@@ -44,12 +43,11 @@ test("an approved diff with CR and CRLF line ends shows Approved until the reade
   const reset = root.byTag("button");
   assert.ok(reset !== undefined);
   reset.dispatch("click");
-  await settle();
-  assert.equal(stampWord(root), "Approved");
+  await t.waitFor(() => assert.equal(stampWord(root), "Approved"));
   assert.deepEqual(hashes(root), [shortHash(hash), shortHash(hash)]);
 });
 
-test("text typed back to what the textarea showed at first counts as the approved text", async () => {
+test("text typed back to what the textarea showed at first counts as the approved text", async (t) => {
   const diff = SAMPLE.diff.replaceAll("\n", "\r\n");
   const hash = await changeHash(SAMPLE.base, new TextEncoder().encode(diff));
   const root = document.createElement("div") as unknown as FakeElement;
@@ -59,10 +57,8 @@ test("text typed back to what the textarea showed at first counts as the approve
   const shown = textarea.value;
   textarea.value = `${shown}x`;
   textarea.dispatch("input");
-  await settle();
-  assert.equal(stampWord(root), "Void");
+  await t.waitFor(() => assert.equal(stampWord(root), "Void"));
   textarea.value = shown;
   textarea.dispatch("input");
-  await settle();
-  assert.equal(stampWord(root), "Approved");
+  await t.waitFor(() => assert.equal(stampWord(root), "Approved"));
 });
