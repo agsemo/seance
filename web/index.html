@@ -3,12 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Séance</title>
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A push gate for two developers and their coding agents. Kiro refuses git push unless an approval covers exactly the code about to be pushed.">
+  <title>Séance: an approval should not outlive the code it approved</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <script type="module" src="/js/landing.js"></script>
 </head>
 <body>
-  <main>
-    <h1>Séance</h1>
-    <p>An approval should not outlive the code it approved.</p>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="masthead">
+    <a class="masthead__name" href="/" aria-current="page">Séance</a>
+    <p class="masthead__what">A push gate for two developers and their coding agents.</p>
+  </header>
+
+  <main id="main" class="page">
+    <section class="claim" aria-labelledby="claim">
+      <h1 id="claim" class="claim__text">An approval should not outlive the code it approved, and Kiro will not push without a live one.</h1>
+      <ol class="claim__steps">
+        <li><strong>The gate.</strong> Kiro refuses <code>git push</code> unless an approval covers exactly the code about to be pushed.</li>
+        <li><strong>The witness.</strong> A second agent, in its own clone, runs the change and reports an input that breaks it, or approves.</li>
+        <li><strong>The record.</strong> One page per session shows what was shared, what ran and what was approved.</li>
+      </ol>
+    </section>
+
+    <section class="band" aria-labelledby="recorded-heading">
+      <h2 id="recorded-heading" class="band__title">A recorded session</h2>
+      <p id="recorded-label" class="band__label">Loading the recorded session.</p>
+      <div id="recorded" class="session-root" aria-busy="true"></div>
+    </section>
+
+    <section class="band" aria-labelledby="editbox-heading">
+      <h2 id="editbox-heading" class="band__title">Edit this diff</h2>
+      <p class="band__lede">An approval names one change hash: SHA-256 of the base commit and the exact diff bytes. Change one character and the approval no longer covers the text.</p>
+      <div id="editbox" class="editbox">
+        <p class="loading">Preparing the edit box.</p>
+      </div>
+      <noscript><p class="notice">The edit box needs JavaScript to compute the hash in this browser.</p></noscript>
+    </section>
+
+    <section class="band" aria-labelledby="start-heading">
+      <h2 id="start-heading" class="band__title">Start a relay</h2>
+      <p class="band__lede">Node 24. The relay listens on port 8787; set <code>PORT</code> to change it.</p>
+      <pre class="commands" tabindex="0" aria-label="Three commands to start"><code>git clone https://github.com/agsemo/seance.git &amp;&amp; cd seance
+npm ci &amp;&amp; npm run build
+npm start</code></pre>
+      <p>The README covers connecting the two agents and the first review round.</p>
+    </section>
+
+    <section class="band" aria-labelledby="limits-heading">
+      <h2 id="limits-heading" class="band__title">What this does not prove</h2>
+      <ul class="limits">
+        <li>The gate stops accidents and agent edits, not a determined author. <code>git push --no-verify</code> skips the git hook, and deleting the session file turns the gate off.</li>
+        <li>The relay cannot prove the reviewer's machine ran the command. Runs are reported by the reviewer's machine; each record names the command, so the author can run it again.</li>
+        <li>The pairing code proves "whoever the author gave it to", not who the reviewer is.</li>
+        <li>A leaked link leaks the diff.</li>
+      </ul>
+    </section>
   </main>
+
+  <footer class="footer">
+    <p class="footer__small"><a href="https://github.com/agsemo/seance">github.com/agsemo/seance</a>. MIT licence. No accounts, no analytics, no third-party scripts or fonts.</p>
+  </footer>
 </body>
 </html>

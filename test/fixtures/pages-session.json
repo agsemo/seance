@@ -1,0 +1,320 @@
+{
+  "about": "Pages test fixture: one sample session seen at four moments, as GET /api/sessions/:id would return it. Sample data, not a recording. No tokens, no pairing codes.",
+  "snapshots": [
+    {
+      "id": "pY3kq0Vw8rN2cXb5HtL1aQ",
+      "status": "waiting",
+      "statusSentence": "Waiting. Version 1 has no run yet.",
+      "authorAgent": "Kiro",
+      "reviewerAgent": null,
+      "shared": {
+        "fileCount": 1,
+        "addedLines": 8,
+        "removedLines": 2
+      },
+      "versions": [
+        {
+          "number": 1,
+          "base": "4e1d7b0c9a2f63e85d17c0b4a9e2f6318d5c7a04",
+          "shortHash": "4fd29601",
+          "hash": "4fd2960159002a51fe42a13cde9fad6f54d8c5a5e075e5884008421c3c42ac6b",
+          "requirement": "Slugs for post titles: lower case, ASCII letters and digits, single dashes, never empty.",
+          "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..9f1c2a4d0b7e6f53a8c1d2e3f4a5b6c7d8e9f0a1 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,3 +1,9 @@\n-export function slugify(title) {\n-  return title.toLowerCase().replace(/ /g, \"-\");\n+// Turn a post title into the part of its URL after /posts/.\n+export function slugify(title) {\n+  return title\n+    .toLowerCase()\n+    .replace(/[^a-z0-9]+/g, \"-\")\n+    .replace(/^-+|-+$/g, \"\");\n }\n+\n+export const MAX_SLUG_LENGTH = 80;\n",
+          "createdAt": 1796306531000
+        }
+      ],
+      "coveredVersion": null,
+      "timeline": [
+        {
+          "kind": "version_shared",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306531000,
+          "detail": "Version 1 shared by the author: 1 file, 10 lines."
+        }
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "id": "pY3kq0Vw8rN2cXb5HtL1aQ",
+      "status": "fails",
+      "statusSentence": "Fails. The latest run on version 1 exited with code 1.",
+      "authorAgent": "Kiro",
+      "reviewerAgent": "Claude Code",
+      "shared": {
+        "fileCount": 1,
+        "addedLines": 8,
+        "removedLines": 2
+      },
+      "versions": [
+        {
+          "number": 1,
+          "base": "4e1d7b0c9a2f63e85d17c0b4a9e2f6318d5c7a04",
+          "shortHash": "4fd29601",
+          "hash": "4fd2960159002a51fe42a13cde9fad6f54d8c5a5e075e5884008421c3c42ac6b",
+          "requirement": "Slugs for post titles: lower case, ASCII letters and digits, single dashes, never empty.",
+          "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..9f1c2a4d0b7e6f53a8c1d2e3f4a5b6c7d8e9f0a1 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,3 +1,9 @@\n-export function slugify(title) {\n-  return title.toLowerCase().replace(/ /g, \"-\");\n+// Turn a post title into the part of its URL after /posts/.\n+export function slugify(title) {\n+  return title\n+    .toLowerCase()\n+    .replace(/[^a-z0-9]+/g, \"-\")\n+    .replace(/^-+|-+$/g, \"\");\n }\n+\n+export const MAX_SLUG_LENGTH = 80;\n",
+          "createdAt": 1796306531000
+        }
+      ],
+      "coveredVersion": null,
+      "timeline": [
+        {
+          "kind": "version_shared",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306531000,
+          "detail": "Version 1 shared by the author: 1 file, 10 lines."
+        },
+        {
+          "kind": "reviewer_joined",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306626000,
+          "detail": "The reviewer joined."
+        },
+        {
+          "kind": "run_failed",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306715000,
+          "detail": "Breaking input: \"Café ☕\" gives \"caf\"; \"!!!\" gives an empty slug.",
+          "command": "node --test test/slug.test.js",
+          "exitCode": 1,
+          "outputTail": "✖ slugify keeps accented letters as their base letter (1.204ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n\n  + 'caf'\n  - 'cafe'\n\n      at TestContext.<anonymous> (file:///work/test/slug.test.js:14:10)\n✖ slugify never returns an empty slug (0.311ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '' !== 'untitled'\n\nℹ tests 6\nℹ pass 4\nℹ fail 2\nℹ duration_ms 41.882"
+        },
+        {
+          "kind": "refusal",
+          "versionNumber": null,
+          "shortHash": null,
+          "at": 1796306773000,
+          "detail": "Pairing code already used. A second redemption was refused."
+        }
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "id": "pY3kq0Vw8rN2cXb5HtL1aQ",
+      "status": "approved",
+      "statusSentence": "Approved. Covers version 2 (b6be82f5).",
+      "authorAgent": "Kiro",
+      "reviewerAgent": "Claude Code",
+      "shared": {
+        "fileCount": 1,
+        "addedLines": 9,
+        "removedLines": 2
+      },
+      "versions": [
+        {
+          "number": 1,
+          "base": "4e1d7b0c9a2f63e85d17c0b4a9e2f6318d5c7a04",
+          "shortHash": "4fd29601",
+          "hash": "4fd2960159002a51fe42a13cde9fad6f54d8c5a5e075e5884008421c3c42ac6b",
+          "requirement": "Slugs for post titles: lower case, ASCII letters and digits, single dashes, never empty.",
+          "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..9f1c2a4d0b7e6f53a8c1d2e3f4a5b6c7d8e9f0a1 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,3 +1,9 @@\n-export function slugify(title) {\n-  return title.toLowerCase().replace(/ /g, \"-\");\n+// Turn a post title into the part of its URL after /posts/.\n+export function slugify(title) {\n+  return title\n+    .toLowerCase()\n+    .replace(/[^a-z0-9]+/g, \"-\")\n+    .replace(/^-+|-+$/g, \"\");\n }\n+\n+export const MAX_SLUG_LENGTH = 80;\n",
+          "createdAt": 1796306531000
+        },
+        {
+          "number": 2,
+          "base": "4e1d7b0c9a2f63e85d17c0b4a9e2f6318d5c7a04",
+          "shortHash": "b6be82f5",
+          "hash": "b6be82f560e1a26cbe0b55b7db3636b80f390a6a6c7d968d06037c05abacbe83",
+          "requirement": "Slugs for post titles: lower case, ASCII letters and digits, single dashes, never empty.",
+          "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..c4e8a1f2b3d4e5f60718293a4b5c6d7e8f901234 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,3 +1,11 @@\n-export function slugify(title) {\n-  return title.toLowerCase().replace(/ /g, \"-\");\n+// Turn a post title into the part of its URL after /posts/.\n+export function slugify(title) {\n+  const slug = title\n+    .normalize(\"NFKD\")\n+    .replace(/[\\u0300-\\u036f]/g, \"\")\n+    .toLowerCase()\n+    .replace(/[^a-z0-9]+/g, \"-\")\n+    .replace(/^-+|-+$/g, \"\");\n+  return slug === \"\" ? \"untitled\" : slug;\n }\n",
+          "createdAt": 1796307142000
+        }
+      ],
+      "coveredVersion": {
+        "number": 2,
+        "shortHash": "b6be82f5"
+      },
+      "timeline": [
+        {
+          "kind": "version_shared",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306531000,
+          "detail": "Version 1 shared by the author: 1 file, 10 lines."
+        },
+        {
+          "kind": "reviewer_joined",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306626000,
+          "detail": "The reviewer joined."
+        },
+        {
+          "kind": "run_failed",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306715000,
+          "detail": "Breaking input: \"Café ☕\" gives \"caf\"; \"!!!\" gives an empty slug.",
+          "command": "node --test test/slug.test.js",
+          "exitCode": 1,
+          "outputTail": "✖ slugify keeps accented letters as their base letter (1.204ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n\n  + 'caf'\n  - 'cafe'\n\n      at TestContext.<anonymous> (file:///work/test/slug.test.js:14:10)\n✖ slugify never returns an empty slug (0.311ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '' !== 'untitled'\n\nℹ tests 6\nℹ pass 4\nℹ fail 2\nℹ duration_ms 41.882"
+        },
+        {
+          "kind": "refusal",
+          "versionNumber": null,
+          "shortHash": null,
+          "at": 1796306773000,
+          "detail": "Pairing code already used. A second redemption was refused."
+        },
+        {
+          "kind": "version_shared",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307142000,
+          "detail": "Version 2 shared by the author: 1 file, 11 lines."
+        },
+        {
+          "kind": "refusal",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796307186000,
+          "detail": "Approval for version 1 refused: that hash is not the latest version."
+        },
+        {
+          "kind": "run_passed",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307233000,
+          "detail": "Same command on version 2.",
+          "command": "node --test test/slug.test.js",
+          "exitCode": 0,
+          "outputTail": "✔ slugify lower-cases ASCII titles (0.402ms)\n✔ slugify collapses runs of punctuation (0.097ms)\n✔ slugify keeps accented letters as their base letter (0.153ms)\n✔ slugify never returns an empty slug (0.071ms)\n✔ slugify trims leading and trailing dashes (0.064ms)\n✔ slugify handles a title of only emoji (0.088ms)\nℹ tests 6\nℹ pass 6\nℹ fail 0\nℹ duration_ms 39.105"
+        },
+        {
+          "kind": "approved",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307262000,
+          "detail": "Approved by the reviewer."
+        },
+        {
+          "kind": "check_allowed",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307321000,
+          "detail": "Push check: the approval covers the code to push."
+        }
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "id": "pY3kq0Vw8rN2cXb5HtL1aQ",
+      "status": "void",
+      "statusSentence": "Void. The code changed after approval: approval covers b6be82f5, the author is pushing ca1864ec.",
+      "authorAgent": "Kiro",
+      "reviewerAgent": "Claude Code",
+      "shared": {
+        "fileCount": 1,
+        "addedLines": 9,
+        "removedLines": 2
+      },
+      "versions": [
+        {
+          "number": 1,
+          "base": "4e1d7b0c9a2f63e85d17c0b4a9e2f6318d5c7a04",
+          "shortHash": "4fd29601",
+          "hash": "4fd2960159002a51fe42a13cde9fad6f54d8c5a5e075e5884008421c3c42ac6b",
+          "requirement": "Slugs for post titles: lower case, ASCII letters and digits, single dashes, never empty.",
+          "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..9f1c2a4d0b7e6f53a8c1d2e3f4a5b6c7d8e9f0a1 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,3 +1,9 @@\n-export function slugify(title) {\n-  return title.toLowerCase().replace(/ /g, \"-\");\n+// Turn a post title into the part of its URL after /posts/.\n+export function slugify(title) {\n+  return title\n+    .toLowerCase()\n+    .replace(/[^a-z0-9]+/g, \"-\")\n+    .replace(/^-+|-+$/g, \"\");\n }\n+\n+export const MAX_SLUG_LENGTH = 80;\n",
+          "createdAt": 1796306531000
+        },
+        {
+          "number": 2,
+          "base": "4e1d7b0c9a2f63e85d17c0b4a9e2f6318d5c7a04",
+          "shortHash": "b6be82f5",
+          "hash": "b6be82f560e1a26cbe0b55b7db3636b80f390a6a6c7d968d06037c05abacbe83",
+          "requirement": "Slugs for post titles: lower case, ASCII letters and digits, single dashes, never empty.",
+          "diff": "diff --git a/src/slug.js b/src/slug.js\nindex 3b18e512dba79e4c8300dd08aeb37f8e728b8dad..c4e8a1f2b3d4e5f60718293a4b5c6d7e8f901234 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,3 +1,11 @@\n-export function slugify(title) {\n-  return title.toLowerCase().replace(/ /g, \"-\");\n+// Turn a post title into the part of its URL after /posts/.\n+export function slugify(title) {\n+  const slug = title\n+    .normalize(\"NFKD\")\n+    .replace(/[\\u0300-\\u036f]/g, \"\")\n+    .toLowerCase()\n+    .replace(/[^a-z0-9]+/g, \"-\")\n+    .replace(/^-+|-+$/g, \"\");\n+  return slug === \"\" ? \"untitled\" : slug;\n }\n",
+          "createdAt": 1796307142000
+        }
+      ],
+      "coveredVersion": {
+        "number": 2,
+        "shortHash": "b6be82f5"
+      },
+      "timeline": [
+        {
+          "kind": "version_shared",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306531000,
+          "detail": "Version 1 shared by the author: 1 file, 10 lines."
+        },
+        {
+          "kind": "reviewer_joined",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306626000,
+          "detail": "The reviewer joined."
+        },
+        {
+          "kind": "run_failed",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796306715000,
+          "detail": "Breaking input: \"Café ☕\" gives \"caf\"; \"!!!\" gives an empty slug.",
+          "command": "node --test test/slug.test.js",
+          "exitCode": 1,
+          "outputTail": "✖ slugify keeps accented letters as their base letter (1.204ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n\n  + 'caf'\n  - 'cafe'\n\n      at TestContext.<anonymous> (file:///work/test/slug.test.js:14:10)\n✖ slugify never returns an empty slug (0.311ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '' !== 'untitled'\n\nℹ tests 6\nℹ pass 4\nℹ fail 2\nℹ duration_ms 41.882"
+        },
+        {
+          "kind": "refusal",
+          "versionNumber": null,
+          "shortHash": null,
+          "at": 1796306773000,
+          "detail": "Pairing code already used. A second redemption was refused."
+        },
+        {
+          "kind": "version_shared",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307142000,
+          "detail": "Version 2 shared by the author: 1 file, 11 lines."
+        },
+        {
+          "kind": "refusal",
+          "versionNumber": 1,
+          "shortHash": "4fd29601",
+          "at": 1796307186000,
+          "detail": "Approval for version 1 refused: that hash is not the latest version."
+        },
+        {
+          "kind": "run_passed",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307233000,
+          "detail": "Same command on version 2.",
+          "command": "node --test test/slug.test.js",
+          "exitCode": 0,
+          "outputTail": "✔ slugify lower-cases ASCII titles (0.402ms)\n✔ slugify collapses runs of punctuation (0.097ms)\n✔ slugify keeps accented letters as their base letter (0.153ms)\n✔ slugify never returns an empty slug (0.071ms)\n✔ slugify trims leading and trailing dashes (0.064ms)\n✔ slugify handles a title of only emoji (0.088ms)\nℹ tests 6\nℹ pass 6\nℹ fail 0\nℹ duration_ms 39.105"
+        },
+        {
+          "kind": "approved",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307262000,
+          "detail": "Approved by the reviewer."
+        },
+        {
+          "kind": "check_allowed",
+          "versionNumber": 2,
+          "shortHash": "b6be82f5",
+          "at": 1796307321000,
+          "detail": "Push check: the approval covers the code to push."
+        },
+        {
+          "kind": "check_refused",
+          "versionNumber": null,
+          "shortHash": "ca1864ec",
+          "at": 1796307544000,
+          "detail": "Push check refused: the code to push was edited after approval and was not shared."
+        }
+      ],
+      "version": "1.0.0"
+    }
+  ]
+}

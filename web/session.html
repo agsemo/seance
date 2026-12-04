@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Séance session</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <script type="module" src="/js/receipt.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the session</a>
+  <header class="masthead">
+    <a class="masthead__name" href="/">Séance</a>
+    <p class="masthead__what">Session receipt. Anyone with this link can read it.</p>
+  </header>
+
+  <main id="main" class="page">
+    <p id="notice" class="notice" role="status" hidden></p>
+    <div id="session" class="session-root" aria-busy="true">
+      <p class="loading">Loading the session from the relay.</p>
+    </div>
+    <p id="announce" class="visually-hidden" aria-live="polite"></p>
+    <noscript><p class="notice">This page needs JavaScript to read the session from the relay.</p></noscript>
+  </main>
+
+  <footer class="footer">
+    <h2 class="footer__title">What this does not prove</h2>
+    <ul class="limits">
+      <li>The gate stops accidents and agent edits, not a determined author. <code>git push --no-verify</code> skips the git hook, and deleting the session file turns the gate off.</li>
+      <li>The relay cannot prove the reviewer's machine ran the command. Runs are reported by the reviewer's machine; each record names the command, so the author can run it again.</li>
+      <li>The pairing code proves "whoever the author gave it to", not who the reviewer is.</li>
+      <li>A leaked link leaks the diff.</li>
+    </ul>
+    <p class="footer__small">Sessions are kept in memory and deleted 72 hours after the last write. <a href="https://github.com/agsemo/seance">Source on GitHub</a>, MIT licence.</p>
+  </footer>
+</body>
+</html>
