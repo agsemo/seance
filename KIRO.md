@@ -1,7 +1,7 @@
 # How Séance was built with Kiro
 
 Everything under `src/`, `web/`, `test/`, `demo/` and `.kiro/` was written by Kiro CLI agents, in
-numbered runs. Each run was one agent with one prompt. The prompt and the agent's own report are
+numbered runs, except the files listed under "What was done by hand". Each run was one agent with one prompt. The prompt and the agent's own report are
 kept in `docs/kiro-runs/`, so every claim below can be checked against a file.
 
 Kiro CLI 3.8.2 was the only Kiro surface used. Kiro IDE, Kiro Web and Kiro Crew were not used.
@@ -53,7 +53,7 @@ Two results from run 05 (`docs/kiro-runs/05-core.report.md`):
 
 - **A mutation check.** The agent planted bugs in the core one at a time (coverage by an
   8-character prefix, approval of any version, a pairing code redeemed twice, and others), and
-  restored the sources after each. The report lists 15 planted bugs. One mutation first did not
+  restored the sources after each. The report lists 15 planted bugs (its summary line says 16). One mutation first did not
   apply and was re-run on the right file. Every applied mutation made at least one test fail.
 - **A real defect.** A property test shrank to this case: an approval, then a push of a hash whose
   first 8 characters are the same. The status line said "approval covers 00000000, the author is
@@ -93,7 +93,7 @@ the code as built and corrected nine statements that were no longer true.
 
 The product is an MCP server. `.kiro/settings/mcp.json` registers `seance-mcp`, and Kiro uses its
 tools as the author: `preview`, `share`, `status`, `check`. The reviewer's agent uses the same
-server from its own clone: `join`, `fetch`, `run_check`, `approve`. No tool takes diff text as an
+server from its own clone: `join`, `fetch`, `run_check`, `approve`, `status`. No tool takes diff text as an
 argument, so a model never carries the change.
 
 ## A custom agent
@@ -101,9 +101,9 @@ argument, so a model never carries the change.
 `.kiro/agents/seance-author.md` is the author role: preview, show the hash, wait for a yes,
 share, and never push when the gate refuses. Run 09 found that Kiro CLI 3.8.2 does not list it:
 `kiro-cli agent list` ignores it and `kiro-cli agent validate` treats it as JSON
-(`docs/kiro-runs/09-kit.report.md`). The first full session with two agents was started with
-`kiro-cli chat --v3 --agent seance-author`, and the agent's rules applied
-(`docs/kiro-runs/12-polish.prompt.md`). The share-boundary steering file loads in every session
+(`docs/kiro-runs/09-kit.report.md`). The author started the first full session with two agents with
+`kiro-cli chat --v3 --agent seance-author` and noted in the run 12 prompt that the agent's rules
+applied (`docs/kiro-runs/12-polish.prompt.md`, item 8). No run report confirms this separately. The share-boundary steering file loads in every session
 either way.
 
 ## Two rounds of findings went back to Kiro
@@ -114,9 +114,10 @@ either way.
 - **A code review.** A separate review of the relay, the core and the pages confirmed ten
   defects, each with a way to reproduce it.
 
-Both lists became prompts: runs 12 and 13, which worked at the same time on separate files. One
-finding was a rule that was wrong, not a bug in the code: a push check that was refused before
-the approval made a later approval show as Void. Requirement R2.6 and the truth table in the
+Both lists became prompts: runs 12 and 13, which worked at the same time on separate files. Run
+12 also fixed a rule the author found wrong while writing the README (`docs/kiro-runs/12-polish.prompt.md`,
+item 7), not a bug in the code: a push check that was refused before the approval made a later
+approval show as Void. Requirement R2.6 and the truth table in the
 design were changed first, then the code and the tests. A second full session then showed one
 more thing, a status line that quoted a 330-character command, and that became run 14.
 

@@ -1,6 +1,6 @@
 # Séance: a push gate for Kiro
 
-Séance: a push gate for Kiro. An approval should not outlive the code it approved, and Kiro will not push without one that covers the exact code.
+An approval should not outlive the code it approved, and Kiro will not push without one that covers the exact code.
 
 Live page: https://seance-relay.onrender.com
 Demo video: https://youtu.be/3S-XMQhMpnE
@@ -213,7 +213,7 @@ Build first (`npm run build`), because Kiro starts the built files.
 
 - **MCP server.** `.kiro/settings/mcp.json` registers `seance-mcp`, started as `node dist/mcp.js`. The path is relative, so open Kiro with the author clone as the workspace. Author tools: `preview`, `share`, `check`, `status`. To use a relay on your machine, add `"env": { "SEANCE_RELAY": "http://localhost:8787" }` to the server entry.
 - **Do not auto-approve `share`.** It is the one tool that sends the change off the machine. Its description tells the agent to show the preview and wait for an explicit yes. Keep it out of `autoApprove` and do not trust it, so Kiro asks you as well. `preview` returns the files, line counts and hash, not the diff. Run `seance preview` in a terminal to read the diff itself.
-- **Agent.** `.kiro/agents/seance-author.md` is the `seance-author` agent: preview, show the author the hash and summary, wait for a yes, share, report the link and pairing code, and never push when the gate refuses. Start it with `kiro-cli chat --v3 --agent seance-author` in the author clone. In Kiro CLI 3.8.2, `kiro-cli agent list` does not list it and `kiro-cli agent validate` reads it as JSON (`docs/kiro-runs/09-kit.report.md`). The first full session with two agents was started with the command above, and the agent's rules applied (`docs/kiro-runs/12-polish.prompt.md`). The share-boundary steering file loads in every session either way (`inclusion: always`).
+- **Agent.** `.kiro/agents/seance-author.md` is the `seance-author` agent: preview, show the author the hash and summary, wait for a yes, share, report the link and pairing code, and never push when the gate refuses. Start it with `kiro-cli chat --v3 --agent seance-author` in the author clone. In Kiro CLI 3.8.2, `kiro-cli agent list` does not list it and `kiro-cli agent validate` reads it as JSON (`docs/kiro-runs/09-kit.report.md`). The author started the first full session with two agents with the command above and noted in the run 12 prompt that the agent's rules applied (`docs/kiro-runs/12-polish.prompt.md`, item 8). The share-boundary steering file loads in every session either way (`inclusion: always`).
 - **Hook.** `.kiro/hooks/push-gate.json` runs `.kiro/hooks/push-gate.sh` before every `execute_bash` call. The script reads the event on standard input and lets the call through unless the command is a `git push`. For a push it runs `node dist/cli.js check`. If that exits 0, the script prints the gate's one-line result, such as `Push allowed. Approval covers d9df648c.`, on standard error and lets the push through. If it exits non-zero, the script exits 2, Kiro denies the call, and the gate's message goes to the agent. An unreadable event, a missing `node` or a missing `dist/cli.js` also denies the call. The script reads the command as words, so it does not see a push hidden behind a git alias or a script.
 - **Git hook.** `seance install-hook` writes `.git/hooks/pre-push`, which runs `seance check`. It refuses to replace an existing `pre-push` unless you pass `--force`.
 
@@ -261,7 +261,7 @@ No code from earlier projects is in this repository.
 
 ## How this was built with Kiro
 
-The project was built from a spec and steering files, in numbered runs. Each run was one Kiro agent given one prompt, and its prompt and report are kept. The spec set the contracts between the parts (requirements, design, and a task list with the files each task owns). The steering files hold the product rules, the tech stack, the layout and the share boundary. The hook, the custom agent and the MCP registration in this repository are the ones the recorded session used. The core rules have property tests with `fast-check`.
+The project was built from a spec and steering files, in numbered runs. Each run was one Kiro agent given one prompt, and its prompt and report are kept. The spec set the contracts between the parts (requirements, design, and a task list with the files each task owns). The steering files hold the product rules, the tech stack, the layout and the share boundary. The hook and the MCP registration in this repository are the ones the recorded session used. The core rules have property tests with `fast-check`.
 
 - `.kiro/specs/push-gate/`: `requirements.md`, `design.md`, `tasks.md`
 - `.kiro/steering/`: `product.md`, `tech.md`, `structure.md`, `share-boundary.md`
