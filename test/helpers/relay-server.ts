@@ -31,6 +31,7 @@ export interface TestRelay {
 }
 
 export interface TestRelayOptions {
+  persistence?: import("../../src/relay/store.ts").SessionPersistence;
   recorded?: SessionView | null;
   roots?: StaticRoots;
   trustProxy?: boolean;
@@ -42,6 +43,7 @@ export async function startRelay(options: TestRelayOptions = {}): Promise<TestRe
   const clock = new FakeClock();
   const logs: string[] = [];
   const relay = createRelay({
+    ...(options.persistence ? { persistence: options.persistence } : {}),
     now: clock.now,
     sessionTtlHours: options.sessionTtlHours ?? 72,
     publicUrl: null,

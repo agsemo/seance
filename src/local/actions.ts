@@ -2,7 +2,7 @@ import { chmod, mkdir, stat, writeFile } from "node:fs/promises";
 import { extname, join as joinPath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changeHash, shortHash } from "../../web/hash.js";
-import type { DerivedStatus } from "../core/types.ts";
+import type { ChatMessage, DerivedStatus } from "../core/types.ts";
 import * as git from "./git.ts";
 import { LocalRefusal } from "./refusal.ts";
 import * as relay from "./relay-client.ts";
@@ -53,6 +53,8 @@ export interface RunSummary {
 export const STATUS_TAIL_CHARS = 1_500;
 
 export type ActionResult =
+  | { kind: "message_sent"; message: ChatMessage }
+  | { kind: "messages"; messages: ChatMessage[]; nextCursor: number }
   | { kind: "preview"; base: string; fileCount: number; added: number; removed: number; hash: string; shortHash: string; diff: string; files: FileSummary[] }
   | { kind: "shared_opened"; receiptUrl: string; pairingCode: string; shortHash: string }
   | { kind: "shared_version"; versionNumber: number; shortHash: string }
@@ -531,5 +533,28 @@ export function installHook(ctx: ActionContext, options: { force?: boolean | und
     await writeFile(path, hookScript(), { mode: 0o755 });
     await chmod(path, 0o755);
     return { kind: "hook_installed", path };
+  });
+}
+
+async function chatSession(ctx: ActionContext): Promise<SessionFile> {
+  const file = await readSessionFile(await git.topLevel(ctx.cwd));
+  if (!file) throw new LocalRefusal("This clone has no session", "Share or join a session first");
+  return file;
+}
+export function send(ctx: ActionContext, options: { text: string; id: string }): Promise<ActionResult> {
+  return guarded(async () => {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(options.id) || !options.text.trim() || Array.from(options.text).length > 4000) throw new LocalRefusal("Invalid message or message ID", "Send 1–4000 characters and an ID of 1–64 letters, digits, underscores or hyphens");
+    const file = await chatSession(ctx);
+    const result = unwrap(await relay.sendMessage(relayFor(ctx, file), file.sessionId, file.token, { clientId: options.id, text: options.text }));
+    return { kind: "message_sent", message: result.message };
+  });
+}
+export function messages(ctx: ActionContext, options: { after?: number | undefined } = {}): Promise<ActionResult> {
+  return guarded(async () => {
+    const after = options.after ?? 0;
+    if (!Number.isSafeInteger(after) || after < 0) throw new LocalRefusal("Invalid message cursor", "Use 0 or the last received message ID");
+    const file = await chatSession(ctx);
+    const result = unwrap(await relay.readMessages(relayFor(ctx, file), file.sessionId, file.token, after));
+    return { kind: "messages", ...result };
   });
 }

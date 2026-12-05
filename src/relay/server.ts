@@ -7,6 +7,7 @@ import { PairingRateLimiter } from "./rate-limit.ts";
 import { staticFile } from "./static.ts";
 import type { StaticRoots } from "./static.ts";
 import { SessionStore } from "./store.ts";
+import type { SessionPersistence } from "./store.ts";
 import type { SessionView } from "../core/types.ts";
 
 /** 256 KiB. */
@@ -32,6 +33,7 @@ const SESSION_HEADERS: Record<string, string> = {
 };
 
 export interface RelayOptions {
+  persistence?: SessionPersistence;
   now: () => number;
   sessionTtlHours: number;
   publicUrl: string | null;
@@ -122,7 +124,7 @@ function isSessionPath(pathname: string): boolean {
 
 // Log labels are fixed strings: no path segment a client sent ever reaches a log line.
 const NAMED_ROUTES = new Set(["/", "/hash.js", "/recorded-session.json", "/healthz", "/api/sessions", "/api/recorded"]);
-const API_ACTIONS = new Set(["join", "versions", "runs", "approvals", "checks"]);
+const API_ACTIONS = new Set(["join", "versions", "runs", "approvals", "checks", "messages"]);
 const API_SESSION_PATH = /^\/api\/sessions\/[^/]+(?:\/([^/]+))?$/;
 
 function routeLabel(pathname: string): string {
@@ -141,7 +143,7 @@ function routeLabel(pathname: string): string {
 }
 
 export function createRelay(options: RelayOptions): Relay {
-  const store = new SessionStore({ now: options.now, ttlMs: options.sessionTtlHours * 3_600_000, recorded: options.recorded, maxStoredBytes: options.maxStoredBytes });
+  const store = new SessionStore({ now: options.now, ttlMs: options.sessionTtlHours * 3_600_000, recorded: options.recorded, maxStoredBytes: options.maxStoredBytes, ...(options.persistence ? { persistence: options.persistence } : {}) });
   const limiter = new PairingRateLimiter(options.now);
   let server: Server;
 
@@ -211,6 +213,7 @@ export function createRelay(options: RelayOptions): Relay {
     const apiResponse: ApiResponse | null = await api.handle({
       method,
       pathname,
+      search: new URL(req.url ?? "/", "http://relay.invalid").search,
       authorization: req.headers.authorization,
       body,
       address: clientAddress(req, options.trustProxy),

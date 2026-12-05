@@ -144,6 +144,7 @@ export function toPublicView(session: Session, packageVersion: string): SessionV
   const latest = latestVersion(session);
   return {
     id: session.id,
+    ...(session.messages ? { messages: session.messages.map(message => ({ ...message })) } : {}),
     status,
     statusSentence: statusSentence(session, status),
     authorAgent: session.authorAgent,

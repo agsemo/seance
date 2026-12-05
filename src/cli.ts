@@ -22,6 +22,8 @@ Reviewer:
   approve [--note <text>]                                approve the applied version
 
 Both:
+  send --id <unique-id> --text <message>                 send a message; reuse the ID only for retries
+  messages [--after <id>]                               read up to 100 messages after the cursor
   status                                                 the status, versions, runs and what the approval covers
 
 Every command takes --relay <url>; otherwise SEANCE_RELAY, then the session file, then the default relay.`;
@@ -30,6 +32,8 @@ type Options = NonNullable<ParseArgsConfig["options"]>;
 
 const RELAY: Options = { relay: { type: "string" } };
 const COMMANDS: Record<string, { options: Options; positionals: number }> = {
+  send: { options: { ...RELAY, text: { type: "string" }, id: { type: "string" } }, positionals: 0 },
+  messages: { options: { ...RELAY, after: { type: "string" } }, positionals: 0 },
   preview: { options: { ...RELAY, base: { type: "string" } }, positionals: 0 },
   share: { options: { ...RELAY, base: { type: "string" }, hash: { type: "string" }, requirement: { type: "string" } }, positionals: 0 },
   join: { options: RELAY, positionals: 2 },
@@ -93,6 +97,8 @@ async function dispatch(argv: string[]): Promise<ActionResult | null> {
   const ctx: ActionContext = { cwd: process.cwd(), agent: AGENT, relayFlag: stringOption(values, "relay"), relayEnv: process.env["SEANCE_RELAY"] };
   const base = stringOption(values, "base");
   switch (command) {
+    case "send": return actions.send(ctx, { text: required(values, "text", command), id: required(values, "id", command) });
+    case "messages": return actions.messages(ctx, { after: Number(stringOption(values, "after") ?? "0") });
     case "preview":
       return actions.preview(ctx, { base });
     case "share":

@@ -2,7 +2,7 @@
 import { Buffer } from "node:buffer";
 import { normalisePairingCode } from "../core/pairing.ts";
 import { reduce } from "../core/reducer.ts";
-import type { Action, Event, Refusal, Session, SessionView } from "../core/types.ts";
+import type { Action, Event, Refusal, Role, Session, SessionView } from "../core/types.ts";
 import { RECORDED_SESSION_ID } from "./config.ts";
 import { newPairingCode, newSessionId, newToken, secretsEqual } from "./ids.ts";
 
@@ -43,7 +43,14 @@ export interface NewSession {
   agent: string;
 }
 
+export interface SessionPersistence {
+  load(): Session[];
+  save(session: Session): void;
+  delete(id: string): void;
+}
+
 export interface StoreOptions {
+  persistence?: SessionPersistence;
   now: () => number;
   ttlMs: number;
   recorded: SessionView | null;
@@ -58,7 +65,8 @@ const RELAY_FULL: Problem = {
 };
 
 function storedBytesOf(session: Session): number {
-  return session.versions.reduce((sum, version) => sum + Buffer.byteLength(version.diff, "utf8"), 0);
+  return session.versions.reduce((sum, version) => sum + Buffer.byteLength(version.diff, "utf8"), 0)
+    + (session.messages ?? []).reduce((sum, message) => sum + Buffer.byteLength(message.text, "utf8"), 0);
 }
 
 const RECORDED_REFUSALS = new Set<Refusal["code"]>(["wrong_role", "pairing_reused", "pairing_expired"]);
@@ -88,12 +96,45 @@ export class SessionStore {
   readonly #recorded: SessionView | null;
   readonly #maxStoredBytes: number;
   #storedBytes = 0;
+  readonly #persistence: SessionPersistence | undefined;
 
   constructor(options: StoreOptions) {
+    this.#persistence = options.persistence;
     this.#now = options.now;
     this.#ttlMs = options.ttlMs;
     this.#maxStoredBytes = options.maxStoredBytes;
     this.#recorded = options.recorded === null ? null : { ...options.recorded, id: RECORDED_SESSION_ID };
+    for (const session of this.#persistence?.load() ?? []) {
+      if (this.#expired(session)) { this.#persistence?.delete(session.id); continue; }
+      if (this.#sessions.has(session.id) || this.#sessions.size >= SESSION_LIMIT || this.#storedBytes + storedBytesOf(session) > this.#maxStoredBytes) throw Error("Stored sessions exceed relay limits");
+      this.#sessions.set(session.id, session);
+      this.#storedBytes += storedBytesOf(session);
+    }
+  }
+
+  #commit(session: Session): void {
+    this.#persistence?.save(session);
+    const previous = this.#sessions.get(session.id);
+    this.#storedBytes += storedBytesOf(session) - (previous ? storedBytesOf(previous) : 0);
+    this.#sessions.set(session.id, session);
+  }
+
+  /** A message is conversation data, never a reducer action or approval. */
+  postMessage(id: string, role: Role, clientId: string, text: string): StoreResult {
+    if (this.isRecorded(id)) return { ok: false, problem: RECORDED_READ_ONLY };
+    const session = this.find(id);
+    if (!session) return { ok: false, problem: UNKNOWN_SESSION };
+    const messages = session.messages ?? [];
+    const previous = messages.find(message => message.role === role && message.clientId === clientId);
+    if (previous) return previous.text === text ? { ok: true, session } : {
+      ok: false, problem: { status: 409, what: "Message ID already has different text", next: "Use a new ID for a different message" },
+    };
+    if (messages.length >= 500) return { ok: false, problem: { status: 413, what: "Session message limit reached (500)", next: "Open a new session" } };
+    if (!this.#fits(text)) return { ok: false, problem: RELAY_FULL };
+    const now = this.#now();
+    const updated = { ...session, lastActivityAt: now, messages: [...messages, { id: messages.length + 1, clientId, role, text, createdAt: now }] };
+    this.#commit(updated);
+    return { ok: true, session: updated };
   }
 
   #expired(session: Session): boolean {
@@ -113,6 +154,7 @@ export class SessionStore {
 
   /** The only place a session leaves the map, so its diff bytes go back to the budget. */
   #delete(session: Session): void {
+    this.#persistence?.delete(session.id);
     this.#sessions.delete(session.id);
     this.#storedBytes -= storedBytesOf(session);
   }
@@ -178,8 +220,7 @@ export class SessionStore {
       now,
     );
     if (!result.ok) return { ok: false, problem: problemFor(result.refusal) };
-    this.#sessions.set(id, result.session);
-    this.#storedBytes += storedBytesOf(result.session);
+    this.#commit(result.session);
     return { ok: true, session: result.session };
   }
 
@@ -216,9 +257,8 @@ export class SessionStore {
     if (limit !== null) return { ok: false, problem: limit };
     if (action.type === "add_version") {
       if (!this.#fits(action.diff)) return { ok: false, problem: RELAY_FULL };
-      this.#storedBytes += Buffer.byteLength(action.diff, "utf8");
     }
-    this.#sessions.set(id, result.session);
+    this.#commit(result.session);
     return { ok: true, session: result.session };
   }
 
@@ -254,7 +294,7 @@ export class SessionStore {
       at: now,
       detail: refusal.reason,
     };
-    this.#sessions.set(session.id, { ...session, events: [...session.events, row] });
+    this.#commit({ ...session, events: [...session.events, row] });
   }
 
   /** Deletes sessions whose last accepted write is older than the time to live. Returns how many went. */

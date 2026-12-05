@@ -122,7 +122,7 @@ test("the shared summary counts files and lines", async () => {
     toSessionModel(view).sharedSummary,
     changeSummary(view.shared.fileCount, view.shared.addedLines, view.shared.removedLines),
   );
-  assert.equal(NOTHING_ELSE, "Nothing else left the author's machine.");
+  assert.equal(NOTHING_ELSE, "Only the selected diff and requirement are shared as code.");
 });
 
 test("timeline rows are oldest first and every row names the short hash it concerns", async () => {

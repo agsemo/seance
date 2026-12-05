@@ -213,6 +213,15 @@ export function renderSession(model, options = {}) {
     ),
     shared(model, keyPrefix, blockTag),
     timeline(model, keyPrefix, blockTag),
+    el("section", { class: "block", attrs: { "aria-labelledby": `${keyPrefix}chat` } },
+      el(blockTag, { class: "block__title", attrs: { id: `${keyPrefix}chat` } }, "Conversation"),
+      el("p", { class: "block__note" }, "Anyone with this link can read messages · Conversation does not approve code"),
+      el("p", { class: "block__note" }, "Send through seance send or the MCP send tool"),
+      model.messages.length === 0 ? el("p", {}, "No messages yet") :
+        el("ol", { class: "chat-messages" }, ...model.messages.map(message =>
+          el("li", {}, el("p", { class: "chat-meta" }, `#${message.id} · ${message.role} · ${new Date(message.createdAt).toISOString()}`),
+            el("p", { class: "chat-text" }, message.text)))),
+    ),
   );
 }
 

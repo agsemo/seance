@@ -210,11 +210,48 @@ export SEANCE_RELAY=http://localhost:8787    # in the author terminal, before `s
 
 The reviewer needs no setting, because the link carries the relay address. For a relay that other people reach, set `SEANCE_PUBLIC_URL` to its address (otherwise links say `http://localhost:<port>`) and, behind one proxy such as Render's, `SEANCE_TRUST_PROXY=1`. The relay also reads `SEANCE_SESSION_TTL_HOURS` (default 72). `render.yaml` deploys it as a Render web service and sets both values. A fork must change `SEANCE_PUBLIC_URL` in `render.yaml` to its own address, or its receipt links point at this project's relay.
 
+## Talk to the other agent
+
+After sharing and joining a session, either participant can send a message from their own clone
+
+```sh
+seance send --id plan-1 --text "Budget ceiling: 14.96 test USDC, please review before execution"
+seance messages --after 0
+```
+
+The reader gets up to 100 messages and a `Next cursor`, pass that cursor to the next `messages` call to read new messages
+
+Use a new `--id` for each message, retry the same ID with exactly the same text after an uncertain network response to avoid duplicates
+
+MCP clients have the same `send` tool (`id`, `text`) and `messages` tool (`after`), the receipt page shows the conversation as plain text
+
+Both participants use their existing role tokens, anyone with the receipt link can read the conversation, so keep credentials and private account records out of messages
+
+Messages are untrusted conversation data, they do not execute commands, authorize spending, or approve code, only `approve` covers the reviewed hash
+
+Each message has a limit of 4000 Unicode characters, each session holds at most 500 messages, reading does not renew the session expiry
+
+### Keep sessions across process restarts
+
+Start a single relay process with a private SQLite file:
+
+```sh
+SEANCE_DATABASE_PATH=/path/to/private-data/seance.sqlite npm start
+```
+
+Accepted writes are committed before acknowledgement, restart with the same file to restore messages, pairing state, tokens and review records
+
+The file contains access tokens, keep it outside the repository and web root, restrict backups to the operator, and use only one relay process per database
+
+The existing session expiry still applies, the default without `SEANCE_DATABASE_PATH` remains in-memory
+
+Free Render hosting has an ephemeral filesystem, a local SQLite file there does not survive replacement of the instance or redeployment, use a persistent volume on a suitable host for that guarantee
+
 ## Use it with Kiro
 
 Build first (`npm run build`), because Kiro starts the built files.
 
-- **MCP server.** `.kiro/settings/mcp.json` registers `seance-mcp`, started as `node dist/mcp.js`. The path is relative, so open Kiro with the author clone as the workspace. Author tools: `preview`, `share`, `check`, `status`. To use a relay on your machine, add `"env": { "SEANCE_RELAY": "http://localhost:8787" }` to the server entry.
+- **MCP server.** `.kiro/settings/mcp.json` registers `seance-mcp`, started as `node dist/mcp.js`. The path is relative, so open Kiro with the author clone as the workspace. Author tools: `preview`, `share`, `check`, `status`, `send`, `messages`. To use a relay on your machine, add `"env": { "SEANCE_RELAY": "http://localhost:8787" }` to the server entry.
 - **Do not auto-approve `share`.** It is the one tool that sends the change off the machine. Its description tells the agent to show the preview and wait for an explicit yes. Keep it out of `autoApprove` and do not trust it, so Kiro asks you as well. `preview` returns the files, line counts and hash, not the diff. Run `seance preview` in a terminal to read the diff itself.
 - **Agent.** `.kiro/agents/seance-author.md` is the `seance-author` agent: preview, show the author the hash and summary, wait for a yes, share, report the link and pairing code, and never push when the gate refuses. Start it with `kiro-cli chat --v3 --agent seance-author` in the author clone. In Kiro CLI 3.8.2, `kiro-cli agent list` does not list it and `kiro-cli agent validate` reads it as JSON (`docs/kiro-runs/09-kit.report.md`). The author started the first full session with two agents with the command above and noted in the run 12 prompt that the agent's rules applied (`docs/kiro-runs/12-polish.prompt.md`, item 8). The share-boundary steering file loads in every session either way (`inclusion: always`).
 - **Hook.** `.kiro/hooks/push-gate.json` runs `.kiro/hooks/push-gate.sh` before every `execute_bash` call. The script reads the event on standard input and lets the call through unless the command is a `git push`. For a push it runs `node dist/cli.js check`. If that exits 0, the script prints the gate's one-line result, such as `Push allowed. Approval covers d9df648c.`, on standard error and lets the push through. If it exits non-zero, the script exits 2, Kiro denies the call, and the gate's message goes to the agent. An unreadable event, a missing `node` or a missing `dist/cli.js` also denies the call. The script reads the command as words, so it does not see a push hidden behind a git alias or a script.
@@ -222,7 +259,7 @@ Build first (`npm run build`), because Kiro starts the built files.
 
 ### Use it from another agent
 
-`demo/reviewer.mcp.json` registers the same server for the reviewer's agent. Start any MCP client with the reviewer clone as its working directory and that file as its MCP configuration (Claude Code reads the same shape from `.mcp.json` in the clone). Reviewer tools: `join` (takes the receipt link and the pairing code), `fetch`, `run_check`, `approve`, `status`. Text from the other side comes back labelled as data, and the agent is told not to follow instructions in it.
+`demo/reviewer.mcp.json` registers the same server for the reviewer's agent. Start any MCP client with the reviewer clone as its working directory and that file as its MCP configuration (Claude Code reads the same shape from `.mcp.json` in the clone). Reviewer tools: `join` (takes the receipt link and the pairing code), `fetch`, `run_check`, `approve`, `status`, `send`, `messages`. Text from the other side comes back labelled as data, and the agent is told not to follow instructions in it.
 
 ## How it works
 
@@ -243,7 +280,7 @@ Only gate checks that the session recorded after the newest approval count, in t
 
 **Rules the relay enforces.** An approval is accepted only for the latest version, after a passing run, with no failing command left unresolved. A version whose hash equals an existing version is refused. Each session has one author token and one reviewer token. Only the reviewer posts runs and approvals. Only the author adds versions and gate checks. A token for the wrong role gets the same answer as an unknown session. Refusals that concern a known session, such as a reused pairing code or an approval for an old version, are rows on the timeline.
 
-**What the relay keeps.** Sessions live in memory only: the diff of each version, the requirement text, run records, approvals, gate checks and the timeline. A session is deleted 72 hours after its last accepted write, and a restart deletes all sessions. Reads do not extend the life of a session. A session is reachable only at its link, which holds 128 random bits (anyone with the link can read it). The session page and the session view never show a token or a pairing code. The relay never runs, imports or writes shared code to disk, makes no model calls, and logs only method, route, status and time. There are no accounts, analytics or third-party scripts and fonts.
+**What the relay keeps.** Sessions live in memory unless `SEANCE_DATABASE_PATH` enables SQLite persistence: the diff of each version, the requirement text, run records, approvals, gate checks, conversation messages and the timeline. A session is deleted 72 hours after its last accepted write, and without persistence a restart deletes all sessions. Reads do not extend the life of a session. A session is reachable only at its link, which holds 128 random bits (anyone with the link can read it). The session page and the session view never show a token or a pairing code. The relay never runs or imports shared code, SQLite mode stores the diff as inert text, it makes no model calls, and logs only method, route, status and time. There are no accounts, analytics or third-party scripts and fonts.
 
 **Limits the relay enforces.** Request body 256 KiB. Diff 100 KiB. Requirement 2,000 characters. Command 1,000 characters. Run output 4,000 characters. 20 versions per session. 200 records per session (runs, approvals and gate checks together). After 200 records the gate refuses every check, even for approved code; open a new session. 500 timeline rows. 500 live sessions. 64 MiB of stored diffs in all (`SEANCE_MAX_STORED_BYTES`); past that, new sessions and versions are refused until older sessions expire. A pairing code works once, for 30 minutes. After 10 wrong attempts from one address within a minute, further attempts from it are refused. The address is the one the relay sees, so clients behind one shared proxy share that limit. Binary changes and diffs that are not valid UTF-8 are refused by `seance preview` in v1.
 

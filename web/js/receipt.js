@@ -70,7 +70,7 @@ async function poll() {
     });
     if (response.status === 404) {
       fatal(
-        "No session at this link. The link may be mistyped, or the session expired: the relay deletes a session 72 hours after its last write, and on restart.",
+        "No session at this link. The link may be mistyped, or the session expired: the relay deletes a session 72 hours after its last write, and on restart when persistent storage is not configured.",
       );
       return;
     }

@@ -9,6 +9,7 @@ const DEFAULT_TTL_HOURS = 72;
 export const DEFAULT_MAX_STORED_BYTES = 67_108_864;
 
 export interface RelayConfig {
+  databasePath?: string;
   /** Port to listen on. 0 picks a free port. */
   port: number;
   /** Base URL used to build receipt links, without a trailing slash: SEANCE_PUBLIC_URL, then RENDER_EXTERNAL_URL. null means http://localhost:<port>. */
@@ -75,6 +76,7 @@ function parseFlag(name: string, value: string | undefined): boolean {
 
 export function readConfig(env: Record<string, string | undefined> = process.env): RelayConfig {
   return {
+    ...(env["SEANCE_DATABASE_PATH"] ? { databasePath: env["SEANCE_DATABASE_PATH"] } : {}),
     port: parsePort(env["PORT"]),
     // The hosting platform sets RENDER_EXTERNAL_URL to the service's public address; an explicit setting wins.
     publicUrl: parsePublicUrl("SEANCE_PUBLIC_URL", env["SEANCE_PUBLIC_URL"]) ?? parsePublicUrl("RENDER_EXTERNAL_URL", env["RENDER_EXTERNAL_URL"]),

@@ -1,5 +1,6 @@
 // Relay entry: read config, load the recorded session, start the server and the expiry sweep, stop on SIGTERM.
 import { readFile } from "node:fs/promises";
+import { SqliteSessionPersistence } from "./persistence.ts";
 import { readConfig } from "./config.ts";
 import { loadRecordedSession } from "./recorded.ts";
 import { createRelay } from "./server.ts";
@@ -24,7 +25,9 @@ async function main(): Promise<void> {
   const packageVersion = await readPackageVersion();
   const recorded = await loadRecordedSession(new URL(RECORDED_SESSION_FILE, DATA_ROOT));
 
+  const persistence = config.databasePath ? new SqliteSessionPersistence(config.databasePath) : undefined;
   const relay = createRelay({
+    ...(persistence ? { persistence } : {}),
     now: Date.now,
     sessionTtlHours: config.sessionTtlHours,
     publicUrl: config.publicUrl,
@@ -51,7 +54,7 @@ async function main(): Promise<void> {
 
   const stop = (): void => {
     clearInterval(sweep);
-    relay.server.close(() => process.exit(0));
+    relay.server.close(() => { persistence?.close(); process.exit(0); });
     relay.server.closeAllConnections();
   };
   process.once("SIGTERM", stop);

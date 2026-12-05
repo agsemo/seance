@@ -89,6 +89,11 @@ export const addVersionBody = z.strictObject({
   hash,
 });
 
+export const chatBody = z.strictObject({
+  clientId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  text: text("text", 4000, { allowEmpty: false }).refine(value => value.trim().length > 0, "Message must not be blank"),
+});
+
 export const joinBody = z.strictObject({
   pairingCode: z.string({ error: "pairingCode must be a string." }).max(32, "pairingCode must be 8 characters, shown as XXXX-XXXX."),
   agent,
@@ -131,6 +136,7 @@ const time = z.number().nonnegative();
  * Strict objects, so a token or pairing-code field cannot be present.
  */
 export const recordedSessionFile = z.strictObject({
+  messages: z.array(chatBody.extend({ id: z.int().positive(), role: z.enum(["author", "reviewer"]), createdAt: time })).max(500).optional(),
   id: z.string().min(1),
   status: z.enum(["waiting", "fails", "approved", "void"]),
   statusSentence: z.string().min(1),

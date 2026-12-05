@@ -8,6 +8,7 @@ import { toPublicView } from "../core/view.ts";
 import { formatPairingCode, newToken } from "./ids.ts";
 import type { PairingRateLimiter } from "./rate-limit.ts";
 import {
+  chatBody,
   addVersionBody,
   approvalBody,
   checkBody,
@@ -22,6 +23,7 @@ import type { Problem, SessionStore } from "./store.ts";
 export interface ApiRequest {
   method: string;
   pathname: string;
+  search?: string;
   /** The raw Authorization header, if any. Tokens are read from nowhere else. */
   authorization: string | undefined;
   /** The parsed JSON body of a POST, or undefined. */
@@ -138,6 +140,29 @@ export class RelayApi {
       const route = "/api/sessions/:id";
       if (method !== "GET" && method !== "HEAD") return this.#notAllowed(route, "GET, HEAD");
       return this.#read(route, read[1] ?? "");
+    }
+
+    const chat = /^\/api\/sessions\/([A-Za-z0-9_-]{1,64})\/messages$/.exec(pathname);
+    if (chat) {
+      const route = "/api/sessions/:id/messages";
+      if (method !== "GET" && method !== "POST") return this.#notAllowed(route, "GET, POST");
+      const id = chat[1]!;
+      if (this.#store.isRecorded(id)) return refuse(route, RECORDED_READ_ONLY);
+      const session = this.#store.find(id);
+      const role = session && this.#store.roleOf(session, bearer(req.authorization));
+      if (!session || !role) return refuse(route, UNKNOWN_SESSION);
+      if (method === "GET") {
+        const params = new URLSearchParams(req.search);
+        const after = params.get("after") ?? "0";
+        if (!/^(0|[1-9][0-9]*)$/.test(after) || !Number.isSafeInteger(Number(after)) || [...params.keys()].some(key => key !== "after") || params.getAll("after").length > 1) return refuse(route, { status: 400, what: "Invalid message cursor", next: "Use after=0 or the last received message ID" });
+        const messages = (session.messages ?? []).filter(message => message.id > Number(after)).slice(0, 100);
+        return answer(route, 200, { messages, nextCursor: messages.at(-1)?.id ?? Number(after) });
+      }
+      const parsed = parse(chatBody, req.body);
+      if (!parsed.ok) return refuse(route, parsed.problem);
+      const result = this.#store.postMessage(id, role, parsed.value.clientId, parsed.value.text);
+      if (!result.ok) return refuse(route, result.problem);
+      return answer(route, 200, { message: result.session.messages!.find(message => message.role === role && message.clientId === parsed.value.clientId) });
     }
 
     const write = SESSION_ACTION_ROUTE.exec(pathname);

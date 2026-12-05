@@ -1,6 +1,6 @@
 {
   "name": "seance",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A push gate: Kiro refuses git push unless an approval covers exactly the code about to be pushed.",
   "license": "MIT",
   "private": true,

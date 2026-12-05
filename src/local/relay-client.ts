@@ -1,4 +1,4 @@
-import type { DerivedStatus, SessionView } from "../core/types.ts";
+import type { ChatMessage, DerivedStatus, SessionView } from "../core/types.ts";
 import type { SessionFile } from "./session-file.ts";
 
 /** The production relay. Used when no `--relay`, `SEANCE_RELAY` or session file names one. */
@@ -210,4 +210,16 @@ export function postGateCheck(relay: string, sessionId: string, token: string, h
 
 export function readSession(relay: string, sessionId: string): Promise<RelayReply<SessionView>> {
   return request(relay, "GET", sessionPath(sessionId), isView);
+}
+
+export interface MessagePage { messages: ChatMessage[]; nextCursor: number }
+function isMessage(value: unknown): value is ChatMessage {
+  return isRecord(value) && isInteger(value["id"]) && Number(value["id"]) > 0 && isString(value["clientId"])
+    && (value["role"] === "author" || value["role"] === "reviewer") && isString(value["text"]) && typeof value["createdAt"] === "number";
+}
+export function sendMessage(address: string, sessionId: string, token: string, body: { clientId: string; text: string }): Promise<RelayReply<{message: ChatMessage}>> {
+  return request(address, "POST", sessionPath(sessionId, "/messages"), (value): value is { message: ChatMessage } => isRecord(value) && isMessage(value["message"]), { token, body });
+}
+export function readMessages(address: string, sessionId: string, token: string, after: number): Promise<RelayReply<MessagePage>> {
+  return request(address, "GET", sessionPath(sessionId, `/messages?after=${after}`), (value): value is MessagePage => isRecord(value) && Array.isArray(value["messages"]) && value["messages"].every(isMessage) && isInteger(value["nextCursor"]), { token });
 }

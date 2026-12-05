@@ -53,7 +53,16 @@ export interface Event {
   detail: string;
 }
 
+export interface ChatMessage {
+  id: number;
+  clientId: string;
+  role: Role;
+  text: string;
+  createdAt: number;
+}
+
 export interface Session {
+  messages?: ChatMessage[] | undefined;
   id: string;
   authorToken: string;
   reviewerToken: string | null;
@@ -121,6 +130,7 @@ export type DerivedStatus = "waiting" | "fails" | "approved" | "void";
 
 /** What `GET /api/sessions/:id` returns. Never holds a token or the pairing code. */
 export interface SessionView {
+  messages?: ChatMessage[] | undefined;
   id: string;
   status: DerivedStatus;
   statusSentence: string;

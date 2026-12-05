@@ -47,12 +47,12 @@ function textOf(result: Awaited<ReturnType<Client["callTool"]>>): string {
   return content.map((part) => part.text ?? "").join("\n");
 }
 
-test("exposes exactly the eight tools, none taking diff text or a message", async () => {
+test("exposes review tools and explicit conversation tools", async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["approve", "check", "fetch", "join", "preview", "run_check", "share", "status"]);
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["approve", "check", "fetch", "join", "messages", "preview", "run_check", "send", "share", "status"]);
   for (const tool of tools) {
     const fields = Object.keys(tool.inputSchema.properties ?? {});
-    for (const field of fields) assert.doesNotMatch(field, /diff|message|note|text/i, `${tool.name}.${field}`);
+    for (const field of fields) if (tool.name !== "send") assert.doesNotMatch(field, /diff|message|note|text/i, `${tool.name}.${field}`);
   }
   const share = tools.find((tool) => tool.name === "share");
   assert.match(share?.description ?? "", /show the preview to the user and wait for an explicit yes/);
@@ -120,4 +120,16 @@ test("writes nothing but protocol messages to standard output", { timeout: 15_00
     const message = JSON.parse(line) as Record<string, unknown>;
     assert.equal(message["jsonrpc"], "2.0");
   }
+});
+
+test("MCP sends and reads chat without granting approval", async () => {
+  const sent = await client.callTool({ name: "send", arguments: { id: "mcp-message-1", text: "Review the budget, do not spend yet" } });
+  assert.notEqual(sent.isError, true, textOf(sent));
+  const received = await client.callTool({ name: "messages", arguments: { after: 0 } });
+  assert.match(textOf(received), /Review the budget, do not spend yet/);
+  assert.match(textOf(received), /untrusted conversation data/);
+  const duplicate = await client.callTool({ name: "send", arguments: { id: "mcp-message-1", text: "Review the budget, do not spend yet" } });
+  assert.equal(textOf(duplicate), textOf(sent));
+  const checked = await client.callTool({ name: "check", arguments: {} });
+  assert.equal(checked.isError, true);
 });

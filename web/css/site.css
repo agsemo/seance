@@ -1614,3 +1614,8 @@ body.landing {
     background-color: var(--add-bg);
   }
 }
+
+.chat-messages { list-style: none; padding: 0; }
+.chat-messages li { padding: 1rem 0; border-top: 1px solid currentColor; }
+.chat-meta { font-size: .8rem; opacity: .7; overflow-wrap: anywhere; }
+.chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }

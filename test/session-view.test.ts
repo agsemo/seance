@@ -146,3 +146,12 @@ test("a poll keeps a section the reader closed closed and one they opened open; 
   const newKey = `row-${grown.timeline.length - 1}`;
   assert.equal(after.get(newKey)?.open, true, "a new failed run starts open");
 });
+
+test("conversation renders literal message text without HTML and keeps approval separate", async () => {
+  const view = await lastSnapshot();
+  const text = '<img src=x onerror=alert(1)> Approved';
+  const tree = render({ ...view, messages: [{ id: 1, role: "reviewer", text, createdAt: 1796428800000 }] });
+  assert.ok(tree.text.includes(text));
+  assert.ok(tree.text.includes("Conversation does not approve code"));
+  assert.equal(tree.descendants().some(node => node.tagName === "img" || node.tagName === "script"), false);
+});

@@ -25,7 +25,10 @@
  * @property {number} [exitCode]
  * @property {string} [outputTail]
  *
+ * @typedef {{id: number, role: string, text: string, createdAt: number}} ChatMessage
+ *
  * @typedef {object} SessionView  The design's SessionView, as GET /api/sessions/:id returns it.
+ * @property {ChatMessage[]} [messages]
  * @property {string} id
  * @property {Status} status
  * @property {string} statusSentence
@@ -63,6 +66,7 @@
  * @property {{ command: string, exitCode: number | null, outputTail: string, reportedBy: string } | null} run
  *
  * @typedef {object} SessionModel
+ * @property {ChatMessage[]} messages
  * @property {Status} status
  * @property {string} stampWord
  * @property {string} sentence
@@ -76,7 +80,7 @@
 /** Number of distinct version colours in the stylesheet (classes v-1 to v-6). */
 export const VERSION_COLOURS = 6;
 
-export const NOTHING_ELSE = "Nothing else left the author's machine.";
+export const NOTHING_ELSE = "Only the selected diff and requirement are shared as code.";
 export const REPORTED_BY = "reported by the reviewer's machine";
 
 /** @type {Record<Status, string>} */
@@ -176,6 +180,11 @@ export function parseSessionView(input) {
   if (covered !== null && !isRecord(covered)) throw shapeError("coveredVersion");
 
   return {
+    messages: (Array.isArray(input["messages"]) ? input["messages"] : []).map((message, index) => {
+      if (!isRecord(message)) throw shapeError("messages");
+      const p = `messages[${index}].`;
+      return { id: num(message, "id", p), role: str(message, "role", p), text: str(message, "text", p), createdAt: num(message, "createdAt", p) };
+    }),
     id: str(input, "id", ""),
     status: /** @type {Status} */ (status),
     statusSentence: str(input, "statusSentence", ""),
@@ -416,6 +425,7 @@ export function toSessionModel(view) {
   }
 
   return {
+    messages: view.messages ?? [],
     status: view.status,
     stampWord: STAMP_WORDS[view.status],
     sentence: view.statusSentence,
@@ -439,6 +449,7 @@ export function toSessionModel(view) {
  */
 export function announcement(before, after) {
   if (before === null) return after.sentence;
+  if (after.messages.length > before.messages.length) return "New session message";
   if (before.status !== after.status) return `Status changed. ${after.sentence}`;
   if (after.timeline.length > before.timeline.length) {
     const last = after.timeline[after.timeline.length - 1];
